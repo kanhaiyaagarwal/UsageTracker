@@ -1,4 +1,5 @@
 *.iml
+/local-sms-server/node_modules/*
 /.idea
 /.vscode
 /.claude

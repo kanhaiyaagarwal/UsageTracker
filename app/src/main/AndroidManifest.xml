@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+
     <application
         android:name=".UsageTrackerApplication"
         android:allowBackup="true"
@@ -21,8 +22,10 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.UsageTracker">
-
+        android:theme="@style/Theme.UsageTracker"
+        
+        android:usesCleartextTraffic="true">
+<!--TODO: Need to remove above true and pass encrypted-->
         <activity
             android:name=".MainActivity"
             android:exported="true">

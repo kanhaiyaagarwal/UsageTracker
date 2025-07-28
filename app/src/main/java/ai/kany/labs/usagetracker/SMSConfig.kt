@@ -7,14 +7,22 @@ package ai.kany.labs.usagetracker
 object SMSConfig {
     
     /**
-     * Replace this with your actual API key from your backend server
+     * API key for local development - you can use any value for local testing
      */
-    const val API_KEY = "your-api-key-here"
+    const val API_KEY = "local-dev-key-123"
     
     /**
-     * Replace this with your actual backend API URL
+     * Local server URL - change the IP address to match your local server
+     * Use localhost (127.0.0.1) if running on the same machine as the emulator
+     * Use your machine's IP address (e.g., 192.168.1.100) if testing on a physical device
      */
-    const val BASE_URL = "https://your-api-server.com/api/v1/"
+    const val BASE_URL = "http://192.168.18.62:8080/api/v1/"  // MUST end with / for Retrofit
+    
+    /**
+     * Alternative base URLs for testing different endpoints
+     */
+    const val AUTH_URL = "http://192.168.18.62:8080/api/v1/auth"
+    const val BATCH_URL = "http://192.168.18.62:8080/api/v1/sms/batch"
     
     /**
      * SMS collection settings

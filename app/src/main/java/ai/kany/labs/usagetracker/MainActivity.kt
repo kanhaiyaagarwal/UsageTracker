@@ -447,8 +447,27 @@ class MainActivity : AppCompatActivity() {
             }
         }
         
+        // Force Auth Button
+        val forceAuthButton = Button(this).apply {
+            text = "Force Auth"
+            setBackgroundColor(Color.parseColor("#9C27B0"))
+            setTextColor(Color.WHITE)
+            val params = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            params.setMargins(8, 0, 0, 0)
+            layoutParams = params
+            
+            setOnClickListener {
+                smsCollectionService.forceAuthentication()
+            }
+        }
+        
         buttonContainer.addView(smsToggleButton)
         buttonContainer.addView(smsSyncButton)
+        buttonContainer.addView(forceAuthButton)
         
         smsSection.addView(smsTitle)
         smsSection.addView(smsStatusText)

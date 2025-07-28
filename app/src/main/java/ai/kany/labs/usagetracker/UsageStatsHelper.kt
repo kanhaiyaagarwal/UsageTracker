@@ -94,9 +94,9 @@ class UsageStatsHelper(private val context: Context) {
                     hasSystemData = true
                     
                     // Debug: Log apps with high usage
-                    if (stat.totalTimeInForeground > 300000) { // More than 5 minutes
-                        android.util.Log.d("UsageTracker", "Day $daysAgo - Found app: ${stat.packageName} (${formatTime(stat.totalTimeInForeground)})")
-                    }
+                  //  if (stat.totalTimeInForeground > 300000) { // More than 5 minutes
+                    //    android.util.Log.d("UsageTracker", "Day $daysAgo - Found app: ${stat.packageName} (${formatTime(stat.totalTimeInForeground)})")
+                   // }
                 }
             }
             

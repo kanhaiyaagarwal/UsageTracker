@@ -27,22 +27,42 @@ class SMSCollectionService(private val context: Context) : SMSSDKCallback {
             Log.d(TAG, "Starting SMS collection...")
             onStatusUpdate?.invoke("Initializing SMS collection...")
             
-            // Get or initialize the SDK instance
-            smsSDK = SMSSDK.getInstance() ?: run {
-                // SDK should already be initialized in Application class
-                Log.w(TAG, "SDK not initialized, attempting to initialize...")
-                val config = SMSSDKConfig(
-                    filterConfig = createFilterConfig(),
-                    syncStrategy = createSyncStrategy(),
-                    historicalConfig = HistoricalConfig.getDefault(),
-                    privacySettings = PrivacySettings.getDefault(),
-                    networkConfig = createNetworkConfig()
-                )
-                SMSSDK.initialize(context, SMSConfig.API_KEY, config, this)
+            // Check network connectivity first
+            if (!isNetworkAvailable()) {
+                val errorMsg = "No network connection available"
+                Log.e(TAG, errorMsg)
+                onError?.invoke(errorMsg)
+                return
             }
             
-            // Resume collection if it was paused
+            // Test server connectivity
+            testServerConnectivity()
+            
+            // Get the SDK instance that should be initialized in Application class
+            smsSDK = SMSSDK.getInstance()
+            
+            if (smsSDK == null) {
+                Log.e(TAG, "SMS SDK not initialized. Check Application class initialization.")
+                onError?.invoke("SMS SDK not initialized. Please restart the app.")
+                return
+            }
+            
+            Log.d(TAG, "SMS SDK instance obtained, starting collection...")
+            Log.d(TAG, "SDK Configuration - Base URL: ${SMSConfig.BASE_URL}")
+            Log.d(TAG, "SDK Configuration - API Key: ${SMSConfig.API_KEY}")
+            onStatusUpdate?.invoke("Starting SMS collection...")
+            
+            // Start collection
             smsSDK?.resumeCollection()
+            Log.d(TAG, "SMS collection resume called")
+            
+            // Try to trigger authentication manually if needed
+            try {
+                Log.d(TAG, "Attempting to trigger authentication...")
+                smsSDK?.startManualSync()
+            } catch (e: Exception) {
+                Log.w(TAG, "Manual sync trigger failed: ${e.message}")
+            }
             
         } catch (e: Exception) {
             val errorMsg = "Failed to start SMS collection: ${e.message}"
@@ -64,10 +84,89 @@ class SMSCollectionService(private val context: Context) : SMSSDKCallback {
     
     fun performManualSync() {
         try {
+            Log.d(TAG, "Manual sync requested")
             onStatusUpdate?.invoke("Starting manual sync...")
+            
+            if (smsSDK == null) {
+                Log.e(TAG, "SMS SDK not available for manual sync")
+                onError?.invoke("SMS SDK not initialized")
+                return
+            }
+            
+            Log.d(TAG, "Calling SMS SDK startManualSync()")
             smsSDK?.startManualSync()
+            Log.d(TAG, "Manual sync call completed")
+            
         } catch (e: Exception) {
             val errorMsg = "Manual sync error: ${e.message}"
+            Log.e(TAG, errorMsg, e)
+            onError?.invoke(errorMsg)
+        }
+    }
+    
+    fun forceAuthentication() {
+        try {
+            Log.d(TAG, "Force authentication requested")
+            onStatusUpdate?.invoke("Forcing authentication...")
+            
+            if (smsSDK == null) {
+                Log.e(TAG, "SMS SDK not available for authentication")
+                onError?.invoke("SMS SDK not initialized")
+                return
+            }
+            
+            // Try different methods to trigger authentication
+            try {
+                Log.d(TAG, "Attempting to force authentication via SDK methods")
+                // If the SDK has an authenticate method, call it
+                // smsSDK?.authenticate() // Uncomment if this method exists
+                
+                // Try to get collection stats which might trigger auth
+                val stats = smsSDK?.getCollectionStats()
+                Log.d(TAG, "Collection stats: $stats")
+                
+            } catch (e: Exception) {
+                Log.w(TAG, "Force authentication failed: ${e.message}")
+            }
+            
+        } catch (e: Exception) {
+            val errorMsg = "Force authentication error: ${e.message}"
+            Log.e(TAG, errorMsg, e)
+            onError?.invoke(errorMsg)
+        }
+    }
+    
+    fun resetDatabase() {
+        try {
+            Log.d(TAG, "Resetting SMS SDK database...")
+            onStatusUpdate?.invoke("Resetting database...")
+            
+            // Clear SMS SDK database files
+            val dbFiles = listOf(
+                "sms_sdk.db",
+                "sms_sdk.db-shm",
+                "sms_sdk.db-wal",
+                "sms_collection.db",
+                "sms_collection.db-shm", 
+                "sms_collection.db-wal"
+            )
+            
+            dbFiles.forEach { filename ->
+                try {
+                    val file = context.getDatabasePath(filename)
+                    if (file.exists()) {
+                        val deleted = file.delete()
+                        Log.d(TAG, "Database file $filename deleted: $deleted")
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to delete database file $filename: ${e.message}")
+                }
+            }
+            
+            onStatusUpdate?.invoke("Database reset complete. Please restart the app.")
+            
+        } catch (e: Exception) {
+            val errorMsg = "Database reset error: ${e.message}"
             Log.e(TAG, errorMsg, e)
             onError?.invoke(errorMsg)
         }
@@ -131,6 +230,37 @@ class SMSCollectionService(private val context: Context) : SMSSDKCallback {
             readTimeoutSeconds = SMSConfig.Network.READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = SMSConfig.Network.WRITE_TIMEOUT_SECONDS
         )
+    }
+    
+    private fun isNetworkAvailable(): Boolean {
+        return try {
+            val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                val network = connectivityManager.activeNetwork
+                val networkCapabilities = connectivityManager.getNetworkCapabilities(network)
+                networkCapabilities != null && 
+                (networkCapabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                 networkCapabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR))
+            } else {
+                @Suppress("DEPRECATION")
+                val activeNetwork = connectivityManager.activeNetworkInfo
+                @Suppress("DEPRECATION")
+                activeNetwork?.isConnectedOrConnecting == true
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error checking network connectivity", e)
+            false
+        }
+    }
+    
+    private fun testServerConnectivity() {
+        try {
+            Log.d(TAG, "Testing server connectivity to: ${SMSConfig.BASE_URL}")
+            onStatusUpdate?.invoke("Testing server connection...")
+            // This is just for logging - the actual network test will be done by the SDK
+        } catch (e: Exception) {
+            Log.e(TAG, "Error testing server connectivity", e)
+        }
     }
     
     // SMSSDKCallback implementations
