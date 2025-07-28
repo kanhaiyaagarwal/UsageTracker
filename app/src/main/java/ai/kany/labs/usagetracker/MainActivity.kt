@@ -1,11 +1,9 @@
 package ai.kany.labs.usagetracker
 
-import android.Manifest
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
@@ -13,19 +11,13 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import com.github.mikephil.charting.charts.BarChart
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.BarData
 import com.github.mikephil.charting.data.BarDataSet
 import com.github.mikephil.charting.data.BarEntry
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -41,24 +33,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var refreshButton: Button
     private lateinit var lastUpdatedText: TextView
     private lateinit var appsContainer: LinearLayout
-    
-    // SMS functionality
-    private lateinit var smsCollectionService: SMSCollectionService
-    private lateinit var smsStatusText: TextView
-    private lateinit var smsToggleButton: Button
-    private lateinit var smsSyncButton: Button
-    
-    // Permission launchers
-    private val smsPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val allGranted = permissions.values.all { it }
-        if (allGranted) {
-            startSMSCollection()
-        } else {
-            showSMSPermissionDeniedDialog()
-        }
-    }
     
     companion object {
         // Color scheme
@@ -104,13 +78,6 @@ class MainActivity : AppCompatActivity() {
         refreshButton = findViewById(R.id.refresh_button)
         lastUpdatedText = findViewById(R.id.last_updated)
         appsContainer = findViewById(R.id.apps_container)
-        
-        // Initialize SMS service
-        smsCollectionService = SMSCollectionService(this)
-        setupSMSCallbacks()
-        
-        // Add SMS UI elements programmatically
-        addSMSUIElements()
     }
     
     private fun setupClickListeners() {
@@ -363,161 +330,5 @@ class MainActivity : AppCompatActivity() {
     private fun openUsageAccessSettings() {
         val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
         startActivity(intent)
-    }
-    
-    // SMS-related methods
-    private fun addSMSUIElements() {
-        // Find the main container (assuming it's the parent of appsContainer)
-        val mainContainer = appsContainer.parent as LinearLayout
-        
-        // Create SMS section
-        val smsSection = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(32, 32, 32, 32)
-            setBackgroundColor(Color.parseColor("#11FFFFFF"))
-            
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            params.setMargins(0, 0, 0, 24)
-            layoutParams = params
-        }
-        
-        // SMS Title
-        val smsTitle = TextView(this).apply {
-            text = "SMS Collection"
-            setTextColor(Color.WHITE)
-            textSize = 20f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, 16)
-        }
-        
-        // SMS Status Text
-        smsStatusText = TextView(this).apply {
-            text = "SMS collection not started"
-            setTextColor(Color.parseColor("#CCCCCC"))
-            textSize = 14f
-            setPadding(0, 0, 0, 16)
-        }
-        
-        // Button container
-        val buttonContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            layoutParams = params
-        }
-        
-        // SMS Toggle Button
-        smsToggleButton = Button(this).apply {
-            text = "Start SMS Collection"
-            setBackgroundColor(Color.parseColor("#4CAF50"))
-            setTextColor(Color.WHITE)
-            val params = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
-            params.setMargins(0, 0, 8, 0)
-            layoutParams = params
-            
-            setOnClickListener {
-                toggleSMSCollection()
-            }
-        }
-        
-        // SMS Sync Button
-        smsSyncButton = Button(this).apply {
-            text = "Manual Sync"
-            setBackgroundColor(Color.parseColor("#FF9800"))
-            setTextColor(Color.WHITE)
-            val params = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
-            params.setMargins(8, 0, 0, 0)
-            layoutParams = params
-            
-            setOnClickListener {
-                smsCollectionService.performManualSync()
-            }
-        }
-        
-        buttonContainer.addView(smsToggleButton)
-        buttonContainer.addView(smsSyncButton)
-        
-        smsSection.addView(smsTitle)
-        smsSection.addView(smsStatusText)
-        smsSection.addView(buttonContainer)
-        
-        // Add SMS section before the apps container
-        val appsContainerIndex = mainContainer.indexOfChild(appsContainer)
-        mainContainer.addView(smsSection, appsContainerIndex)
-    }
-    
-    private fun setupSMSCallbacks() {
-        smsCollectionService.setStatusCallback { status ->
-            runOnUiThread {
-                smsStatusText.text = status
-            }
-        }
-        
-        smsCollectionService.setErrorCallback { error ->
-            runOnUiThread {
-                smsStatusText.text = "Error: $error"
-                Toast.makeText(this, error, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-    
-    private fun toggleSMSCollection() {
-        if (smsCollectionService.isCollectionActive()) {
-            smsCollectionService.stopCollection()
-            smsToggleButton.text = "Start SMS Collection"
-            smsToggleButton.setBackgroundColor(Color.parseColor("#4CAF50"))
-        } else {
-            checkAndRequestSMSPermissions()
-        }
-    }
-    
-    private fun checkAndRequestSMSPermissions() {
-        val requiredPermissions = arrayOf(
-            Manifest.permission.READ_SMS,
-            Manifest.permission.RECEIVE_SMS
-        )
-        
-        val missingPermissions = requiredPermissions.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }
-        
-        if (missingPermissions.isEmpty()) {
-            startSMSCollection()
-        } else {
-            smsPermissionLauncher.launch(missingPermissions.toTypedArray())
-        }
-    }
-    
-    private fun startSMSCollection() {
-        smsCollectionService.startCollection()
-        smsToggleButton.text = "Stop SMS Collection"
-        smsToggleButton.setBackgroundColor(Color.parseColor("#F44336"))
-    }
-    
-    private fun showSMSPermissionDeniedDialog() {
-        AlertDialog.Builder(this)
-            .setTitle("SMS Permissions Required")
-            .setMessage("SMS permissions are required to collect and sync SMS messages for financial tracking.")
-            .setPositiveButton("Grant") { _, _ ->
-                checkAndRequestSMSPermissions()
-            }
-            .setNegativeButton("Cancel") { dialog, _ ->
-                dialog.dismiss()
-                Toast.makeText(this, "SMS collection requires permissions", Toast.LENGTH_SHORT).show()
-            }
-            .show()
     }
 }
