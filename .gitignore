@@ -1,7 +1,7 @@
 *.iml
-/.idea
-/.vscode
 /.claude
+/.vscode
+/.idea
 .gradle
 /local.properties
 /.idea/caches
