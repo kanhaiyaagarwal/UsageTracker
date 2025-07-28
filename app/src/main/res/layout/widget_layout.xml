@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <!-- Header with refresh button -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="8dp">
+        
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Usage Tracker"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/refresh_button"
+            android:layout_width="wrap_content"
+            android:layout_height="20dp"
+            android:text="↻"
+            android:textColor="#FFFFFF"
+            android:textSize="10sp"
+            android:background="@drawable/refresh_button_background"
+            android:minWidth="24dp"
+            android:minHeight="0dp" />
+    </LinearLayout>
+
+    <!-- Dynamic App Sections (up to 5) -->
+    <LinearLayout
+        android:id="@+id/app1_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="6dp"
+        android:padding="3dp"
+        android:background="#11FFFFFF"
+        android:visibility="gone">
+        
+        <TextView
+            android:id="@+id/app1_usage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app1_bars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="8sp"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app1_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#CCCCCC"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/app2_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="6dp"
+        android:padding="3dp"
+        android:background="#11FFFFFF"
+        android:visibility="gone">
+        
+        <TextView
+            android:id="@+id/app2_usage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app2_bars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="8sp"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app2_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#CCCCCC"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/app3_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="6dp"
+        android:padding="3dp"
+        android:background="#11FFFFFF"
+        android:visibility="gone">
+        
+        <TextView
+            android:id="@+id/app3_usage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app3_bars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="8sp"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app3_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#CCCCCC"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/app4_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="6dp"
+        android:padding="3dp"
+        android:background="#11FFFFFF"
+        android:visibility="gone">
+        
+        <TextView
+            android:id="@+id/app4_usage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app4_bars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="8sp"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app4_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#CCCCCC"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/app5_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="6dp"
+        android:padding="3dp"
+        android:background="#11FFFFFF"
+        android:visibility="gone">
+        
+        <TextView
+            android:id="@+id/app5_usage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app5_bars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="8sp"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="2dp" />
+            
+        <TextView
+            android:id="@+id/app5_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#CCCCCC"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/last_updated"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Updated: --:--"
+        android:textColor="#999999"
+        android:textSize="8sp"
+        android:gravity="center" />
+
+</LinearLayout>
