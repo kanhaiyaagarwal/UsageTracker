@@ -54,7 +54,8 @@ class MainActivity : AppCompatActivity() {
     ) { permissions ->
         val allGranted = permissions.values.all { it }
         if (allGranted) {
-            startSMSCollection()
+            // Restart the SMS SDK to properly initialize with new permissions
+            restartSMSSDKWithPermissions()
         } else {
             showSMSPermissionDeniedDialog()
         }
@@ -448,9 +449,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         
-        // Force Auth Button
-        val forceAuthButton = Button(this).apply {
-            text = "Force Auth"
+        // Debug Button
+        val debugButton = Button(this).apply {
+            text = "Debug Info"
             setBackgroundColor(Color.parseColor("#9C27B0"))
             setTextColor(Color.WHITE)
             val params = LinearLayout.LayoutParams(
@@ -462,13 +463,13 @@ class MainActivity : AppCompatActivity() {
             layoutParams = params
             
             setOnClickListener {
-                smsCollectionService.forceAuthentication()
+                showDebugInfo()
             }
         }
         
         buttonContainer.addView(smsToggleButton)
         buttonContainer.addView(smsSyncButton)
-        buttonContainer.addView(forceAuthButton)
+        buttonContainer.addView(debugButton)
         
         smsSection.addView(smsTitle)
         smsSection.addView(smsStatusText)
@@ -567,6 +568,72 @@ class MainActivity : AppCompatActivity() {
         
         return requiredPermissions.all {
             ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+    
+    private fun restartSMSSDKWithPermissions() {
+        try {
+            smsStatusText.text = "Restarting SMS SDK with new permissions..."
+            
+            // Stop current collection
+            smsCollectionService.stopCollection()
+            
+            // Since we can't easily restart the SDK, we'll restart the entire app
+            Toast.makeText(this, "SMS permissions granted! Restarting app to initialize SMS SDK properly...", Toast.LENGTH_LONG).show()
+            
+            // Restart the app to properly initialize SMS SDK with permissions
+            val intent = Intent(this, MainActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            finish()
+            
+        } catch (e: Exception) {
+            Toast.makeText(this, "Error restarting SMS SDK: ${e.message}", Toast.LENGTH_LONG).show()
+            // Fallback to normal start
+            startSMSCollection()
+        }
+    }
+    
+    private fun showDebugInfo() {
+        try {
+            val stats = smsCollectionService.getCollectionStats()
+            val debugInfo = StringBuilder()
+            debugInfo.append("=== SMS DEBUG INFO ===\n")
+            debugInfo.append("Collection Active: ${smsCollectionService.isCollectionActive()}\n")
+            debugInfo.append("SMS Permissions: ${hasSMSPermissions()}\n")
+            
+            if (stats != null) {
+                debugInfo.append("Total Messages: ${stats.totalMessagesCollected}\n")
+                debugInfo.append("Pending Messages: ${stats.messagesPending}\n")
+                debugInfo.append("Last Sync: ${stats.lastSyncTime}\n")
+            } else {
+                debugInfo.append("Stats: Not available\n")
+            }
+            
+            debugInfo.append("Historical Config Enabled: ${SMSConfig.Historical.ENABLE_HISTORICAL_SYNC}\n")
+            debugInfo.append("Max History Days: ${SMSConfig.Historical.MAX_HISTORICAL_DAYS}\n")
+            debugInfo.append("===================")
+            
+            AlertDialog.Builder(this)
+                .setTitle("SMS Debug Information")
+                .setMessage(debugInfo.toString())
+                .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
+                .setNeutralButton("Trigger Historical") { _, _ ->
+                    // Try to trigger historical processing manually if possible
+                    smsCollectionService.performManualSync()
+                    Toast.makeText(this, "Manual sync triggered", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Restart App") { _, _ ->
+                    // Restart the app to reinitialize SMS SDK
+                    val intent = Intent(this, MainActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    startActivity(intent)
+                    finish()
+                }
+                .show()
+                
+        } catch (e: Exception) {
+            Toast.makeText(this, "Debug error: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 }

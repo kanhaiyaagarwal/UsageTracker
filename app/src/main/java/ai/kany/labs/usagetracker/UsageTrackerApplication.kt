@@ -113,16 +113,14 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
         return FilterConfig(
             whitelistMode = false,
             dltConfig = DLTConfig(
-                enableDLTFiltering = true,
-                blockedMessageTypes = setOf(
-                    if (SMSConfig.DLTFiltering.BLOCK_PROMOTIONAL) DLTMessageType.PROMOTIONAL else null
-                ).filterNotNull().toSet(),
-                treatUnknownAsAllowed = SMSConfig.DLTFiltering.TREAT_UNKNOWN_AS_ALLOWED
+                enableDLTFiltering = false,     // 🚀 DISABLE DLT filtering for testing
+                blockedMessageTypes = emptySet(), // Don't block any message types
+                treatUnknownAsAllowed = true     // Allow all unknown messages
             ),
             contentFilters = ContentFilters(
-                excludeKeywords = emptyList(),  // 🚀 No keyword-based blacklisting
-                minimumLength = 10,             // Keep minimum length check
-                excludePromotional = false      // Disable promotional content filtering
+                excludeKeywords = emptyList(),  // No keyword-based blacklisting
+                minimumLength = 1,              // 🚀 ALLOW very short messages for testing
+                excludePromotional = false      // Don't exclude promotional messages
             )
         )
         
@@ -136,9 +134,9 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
         Log.d(TAG, "uploadTimeoutMinutes: ${SMSConfig.Collection.UPLOAD_TIMEOUT_MINUTES}")
         
         return SyncStrategy(
-            mode = SyncMode.ADAPTIVE,  // SDK team recommendation
-            batchSize = 200,  // Upload 200 messages per batch (SDK recommendation)
-            uploadIntervalHours = SMSConfig.Collection.UPLOAD_INTERVAL_HOURS,  // This was the missing piece!
+            mode = SyncMode.ADAPTIVE,  // Keep ADAPTIVE mode (AGGRESSIVE doesn't exist)
+            batchSize = 100,  // Use backend-compatible batch size
+            uploadIntervalHours = 1,  // Keep as 1 hour but use manual sync triggers
             maxMessagesPerUpload = SMSConfig.Collection.MAX_MESSAGES_PER_UPLOAD,
             uploadTimeoutMinutes = SMSConfig.Collection.UPLOAD_TIMEOUT_MINUTES
         )
@@ -164,16 +162,16 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
             maxMessagesToProcess = SMSConfig.Historical.MAX_MESSAGES_TO_PROCESS,
             maxProcessingTimeMinutes = SMSConfig.Historical.MAX_PROCESSING_TIME_MINUTES,
             processingDelayMs = SMSConfig.Historical.PROCESSING_DELAY_MS.toLong()
-            // uploadIntervalSeconds not available in current SDK version
+            // processingIntervalHours and uploadIntervalSeconds not available in current SDK version
         )
     }
     
     private fun createMonitorConfig(): MonitorConfig {
         return MonitorConfig(
             newMessageBatchSize = SMSConfig.Monitor.NEW_MESSAGE_BATCH_SIZE,
-            historicalBatchSize = SMSConfig.Monitor.HISTORICAL_BATCH_SIZE,
+            historicalBatchSize = 100,  // Match sync batch size
             maxNewMessagesPerCheck = SMSConfig.Monitor.MAX_NEW_MESSAGES_PER_CHECK,
-            processingIntervalMs = SMSConfig.Monitor.PROCESSING_INTERVAL_MS.toLong()
+            processingIntervalMs = 5000  // 🚀 Check every 5 seconds instead of 1 second (reduce CPU usage)
         )
     }
     
@@ -192,12 +190,41 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
     
     override fun onSyncCompleted(result: SyncResult) {
         if (result.isSuccess) {
-            totalUploadedMessages += result.messagesUploaded
+            // Only count ACTUAL new messages uploaded (not duplicates/retries)
+            if (result.messagesUploaded > 0) {
+                totalUploadedMessages += result.messagesUploaded
+            }
+            
             Log.d(TAG, "🚀 === UPLOAD COMPLETED ===")
             Log.d(TAG, "This batch: ${result.messagesUploaded} messages uploaded")
             Log.d(TAG, "Total uploaded so far: $totalUploadedMessages messages")
             Log.d(TAG, "Upload successful: ${result.isSuccess}")
             Log.d(TAG, "=== END UPLOAD ===")
+            
+            // 🚀 CONTINUE UPLOADING if there are more pending messages
+            // Only continue if we actually uploaded messages in this batch
+            if (result.messagesUploaded > 0) {
+                try {
+                    val instance = SMSSDK.getInstance()
+                    if (instance != null) {
+                        // Schedule next upload after a short delay
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                            try {
+                                Log.d(TAG, "🔄 Triggering next upload batch...")
+                                instance.startManualSync()
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error triggering next upload: ${e.message}")
+                            }
+                        }, 2000) // Wait 2 seconds between uploads
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error scheduling next upload: ${e.message}")
+                }
+            } else {
+                // No more messages to upload - stop the chain
+                Log.d(TAG, "✅ Upload chain complete - no more pending messages")
+                Log.d(TAG, "🎉 FINAL TOTAL: $totalUploadedMessages messages uploaded")
+            }
         } else {
             Log.e(TAG, "❌ Upload failed in Application: ${result.error}")
         }

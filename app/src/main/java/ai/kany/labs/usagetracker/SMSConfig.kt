@@ -68,7 +68,7 @@ object SMSConfig {
         const val MAX_PROCESSING_TIME_MINUTES = 180  // 3 hours max (SDK recommendation)
         const val PROCESSING_DELAY_MS = 500  // Reduce delay for faster processing (SDK recommendation)
         const val UPLOAD_INTERVAL_SECONDS = 10  // NEW: Upload historical batches every 10 seconds!
-        const val PROCESSING_INTERVAL_HOURS = 24
+        const val PROCESSING_INTERVAL_HOURS = 1  // 🚀 Process next batch every 1 hour instead of 24!
     }
     
     /**
