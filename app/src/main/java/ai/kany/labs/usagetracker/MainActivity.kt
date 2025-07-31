@@ -92,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateUI()
+        checkAndAutoStartSMS()
     }
     
     private fun initializeViews() {
@@ -538,5 +539,34 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "SMS collection requires permissions", Toast.LENGTH_SHORT).show()
             }
             .show()
+    }
+    
+    private fun checkAndAutoStartSMS() {
+        // Check if this is the first time after onboarding completed
+        val prefs = getSharedPreferences("usage_tracker_prefs", Context.MODE_PRIVATE)
+        val onboardingCompleted = prefs.getBoolean("onboarding_completed", false)
+        val autoStartTriggered = prefs.getBoolean("auto_start_sms_triggered", false)
+        
+        // Only auto-start if onboarding is completed and we haven't auto-started before
+        if (onboardingCompleted && !autoStartTriggered && hasSMSPermissions() && !smsCollectionService.isCollectionActive()) {
+            // Mark that we've triggered auto-start
+            prefs.edit().putBoolean("auto_start_sms_triggered", true).apply()
+            
+            // Auto-start SMS collection
+            startSMSCollection()
+            smsStatusText.text = "SMS collection started automatically"
+            Toast.makeText(this, "SMS collection started automatically", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    private fun hasSMSPermissions(): Boolean {
+        val requiredPermissions = arrayOf(
+            Manifest.permission.READ_SMS,
+            Manifest.permission.RECEIVE_SMS
+        )
+        
+        return requiredPermissions.all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
     }
 }

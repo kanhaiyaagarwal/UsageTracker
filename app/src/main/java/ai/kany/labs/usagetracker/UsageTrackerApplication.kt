@@ -12,6 +12,9 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
             private set
     }
     
+    // Track total uploaded messages
+    private var totalUploadedMessages = 0
+    
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -48,23 +51,40 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
             val networkConfig = createNetworkConfig()
             Log.d(TAG, "Network config created successfully")
             
-            Log.d(TAG, "Getting default configs...")
-            val historicalConfig = HistoricalConfig.getDefault()
+            Log.d(TAG, "Creating historical config...")
+            val historicalConfig = createHistoricalConfig()
+            Log.d(TAG, "Creating monitor config...")
+            val monitorConfig = createMonitorConfig()
+            Log.d(TAG, "Getting default privacy settings...")
             val privacySettings = PrivacySettings.getDefault()
-            Log.d(TAG, "Default configs obtained successfully")
+            Log.d(TAG, "All configs created successfully")
             
             Log.d(TAG, "Creating SMS SDK config...")
-            val config = SMSSDKConfig(
+            val finalConfig = SMSSDKConfig(
                 filterConfig = filterConfig,
                 syncStrategy = syncStrategy,
                 historicalConfig = historicalConfig,
+                monitorConfig = monitorConfig,
                 privacySettings = privacySettings,
-                networkConfig = networkConfig
+                networkConfig = networkConfig,
+                disableRemoteConfig = true  // Prevent remote config from overriding local settings
             )
             Log.d(TAG, "SMS SDK config created successfully")
             
+            // Log the actual configuration being used
+            Log.d(TAG, "=== CONFIGURATION VERIFICATION ===")
+            Log.d(TAG, "Using sync batch size: ${finalConfig.syncStrategy.batchSize}")
+            Log.d(TAG, "Using max messages per upload: ${finalConfig.syncStrategy.maxMessagesPerUpload}")
+            Log.d(TAG, "Using upload timeout: ${finalConfig.syncStrategy.uploadTimeoutMinutes} minutes")
+            Log.d(TAG, "Using historical batch size: ${finalConfig.historicalConfig.batchSize}")
+            Log.d(TAG, "Using monitor new message batch size: ${finalConfig.monitorConfig.newMessageBatchSize}")
+            Log.d(TAG, "Using monitor processing interval: ${finalConfig.monitorConfig.processingIntervalMs} ms")
+            Log.d(TAG, "DLT filtering enabled: ${finalConfig.filterConfig.dltConfig?.enableDLTFiltering ?: false}")
+            Log.d(TAG, "Whitelist mode: ${finalConfig.filterConfig.whitelistMode}")
+            Log.d(TAG, "=== END CONFIGURATION ===")
+            
             Log.d(TAG, "Calling SMSSDK.initialize()...")
-            SMSSDK.initialize(this, SMSConfig.API_KEY, config, this)
+            SMSSDK.initialize(this, SMSConfig.API_KEY, finalConfig, this)
             Log.d(TAG, "SMS SDK initialize() call completed")
             
             // Check if initialization was successful
@@ -86,39 +106,41 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
     }
     
     private fun createFilterConfig(): FilterConfig {
-        // Combine all allowed senders from config
-        val allAllowedSenders = SMSConfig.Filters.ALLOWED_BANKS +
-                SMSConfig.Filters.ALLOWED_PAYMENT_APPS +
-                SMSConfig.Filters.ALLOWED_CREDIT_CARDS +
-                SMSConfig.Filters.ALLOWED_INVESTMENT_APPS +
-                SMSConfig.Filters.ALLOWED_UTILITIES +
-                SMSConfig.Filters.ALLOWED_ECOMMERCE
+        // v2.x: Use simplified DLT-based filtering instead of complex whitelist
+        // return FilterConfig.getSimplifiedBlacklist()
+        // Alternative: Custom DLT configuration if needed
         
         return FilterConfig(
-            whitelistMode = true,
-            senderFilters = SenderFilters(
-                allowedSenders = allAllowedSenders,
-                blockedSenders = SMSConfig.Filters.BLOCKED_SENDERS,
-                includeFinancialSenders = true,
-                senderPatterns = SMSConfig.Filters.SENDER_PATTERNS
+            whitelistMode = false,
+            dltConfig = DLTConfig(
+                enableDLTFiltering = true,
+                blockedMessageTypes = setOf(
+                    if (SMSConfig.DLTFiltering.BLOCK_PROMOTIONAL) DLTMessageType.PROMOTIONAL else null
+                ).filterNotNull().toSet(),
+                treatUnknownAsAllowed = SMSConfig.DLTFiltering.TREAT_UNKNOWN_AS_ALLOWED
             ),
             contentFilters = ContentFilters(
-                includeKeywords = SMSConfig.Filters.FINANCIAL_KEYWORDS,
-                excludeKeywords = SMSConfig.Filters.EXCLUDED_KEYWORDS,
-                minimumLength = SMSConfig.Filters.MIN_MESSAGE_LENGTH,
-                includeAmountPattern = true,
-                excludePromotional = true
+                excludeKeywords = emptyList(),  // 🚀 No keyword-based blacklisting
+                minimumLength = 10,             // Keep minimum length check
+                excludePromotional = false      // Disable promotional content filtering
             )
         )
+        
     }
     
     private fun createSyncStrategy(): SyncStrategy {
+        // v2.x: Only use the new parameters that are guaranteed to work
+        Log.d(TAG, "Creating SyncStrategy with v2.x parameters only")
+        Log.d(TAG, "batchSize: ${SMSConfig.Collection.BATCH_SIZE}")
+        Log.d(TAG, "maxMessagesPerUpload: ${SMSConfig.Collection.MAX_MESSAGES_PER_UPLOAD}")
+        Log.d(TAG, "uploadTimeoutMinutes: ${SMSConfig.Collection.UPLOAD_TIMEOUT_MINUTES}")
+        
         return SyncStrategy(
-            mode = SyncMode.ADAPTIVE,
-            batchSize = SMSConfig.Collection.BATCH_SIZE,
-            uploadIntervalHours = SMSConfig.Collection.UPLOAD_INTERVAL_HOURS,
-            realtimeThreshold = SMSConfig.Collection.REALTIME_THRESHOLD,
-            maxRetryAttempts = SMSConfig.Collection.MAX_RETRY_ATTEMPTS
+            mode = SyncMode.ADAPTIVE,  // SDK team recommendation
+            batchSize = 200,  // Upload 200 messages per batch (SDK recommendation)
+            uploadIntervalHours = SMSConfig.Collection.UPLOAD_INTERVAL_HOURS,  // This was the missing piece!
+            maxMessagesPerUpload = SMSConfig.Collection.MAX_MESSAGES_PER_UPLOAD,
+            uploadTimeoutMinutes = SMSConfig.Collection.UPLOAD_TIMEOUT_MINUTES
         )
     }
     
@@ -130,6 +152,28 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
             connectTimeoutSeconds = SMSConfig.Network.CONNECT_TIMEOUT_SECONDS,
             readTimeoutSeconds = SMSConfig.Network.READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = SMSConfig.Network.WRITE_TIMEOUT_SECONDS
+        )
+    }
+    
+    private fun createHistoricalConfig(): HistoricalConfig {
+        return HistoricalConfig(
+            enabled = SMSConfig.Historical.ENABLE_HISTORICAL_SYNC,
+            maxHistoryDays = SMSConfig.Historical.MAX_HISTORICAL_DAYS,
+            batchSize = SMSConfig.Historical.HISTORICAL_BATCH_SIZE,
+            readBatchSize = SMSConfig.Historical.READ_BATCH_SIZE,
+            maxMessagesToProcess = SMSConfig.Historical.MAX_MESSAGES_TO_PROCESS,
+            maxProcessingTimeMinutes = SMSConfig.Historical.MAX_PROCESSING_TIME_MINUTES,
+            processingDelayMs = SMSConfig.Historical.PROCESSING_DELAY_MS.toLong()
+            // uploadIntervalSeconds not available in current SDK version
+        )
+    }
+    
+    private fun createMonitorConfig(): MonitorConfig {
+        return MonitorConfig(
+            newMessageBatchSize = SMSConfig.Monitor.NEW_MESSAGE_BATCH_SIZE,
+            historicalBatchSize = SMSConfig.Monitor.HISTORICAL_BATCH_SIZE,
+            maxNewMessagesPerCheck = SMSConfig.Monitor.MAX_NEW_MESSAGES_PER_CHECK,
+            processingIntervalMs = SMSConfig.Monitor.PROCESSING_INTERVAL_MS.toLong()
         )
     }
     
@@ -148,14 +192,26 @@ class UsageTrackerApplication : Application(), SMSSDKCallback {
     
     override fun onSyncCompleted(result: SyncResult) {
         if (result.isSuccess) {
-            Log.d(TAG, "Sync completed in Application: ${result.messagesUploaded} messages uploaded")
+            totalUploadedMessages += result.messagesUploaded
+            Log.d(TAG, "🚀 === UPLOAD COMPLETED ===")
+            Log.d(TAG, "This batch: ${result.messagesUploaded} messages uploaded")
+            Log.d(TAG, "Total uploaded so far: $totalUploadedMessages messages")
+            Log.d(TAG, "Upload successful: ${result.isSuccess}")
+            Log.d(TAG, "=== END UPLOAD ===")
         } else {
-            Log.e(TAG, "Sync failed in Application: ${result.error}")
+            Log.e(TAG, "❌ Upload failed in Application: ${result.error}")
         }
     }
     
     override fun onHistoricalProcessingProgress(progress: HistoricalProcessingProgress) {
-        Log.d(TAG, "Historical processing in Application: ${progress.processedMessages}/${progress.totalMessages}")
+        Log.d(TAG, "=== HISTORICAL PROCESSING PROGRESS ===")
+        Log.d(TAG, "Processed: ${progress.processedMessages}")
+        Log.d(TAG, "Filtered: ${progress.filteredMessages}")  
+        Log.d(TAG, "Total: ${progress.totalMessages}")
+        Log.d(TAG, "Complete: ${progress.isComplete}")
+        Log.d(TAG, "Error: ${progress.error}")
+        Log.d(TAG, "Progress: ${progress.processedMessages}/${progress.totalMessages} (${(progress.processedMessages * 100 / progress.totalMessages)}%)")
+        Log.d(TAG, "=== END PROGRESS ===")
     }
     
     override fun onPermissionRequired(permissions: List<String>) {

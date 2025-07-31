@@ -186,40 +186,39 @@ class SMSCollectionService(private val context: Context) : SMSSDKCallback {
     }
     
     private fun createFilterConfig(): FilterConfig {
-        // Combine all allowed senders from config
-        val allAllowedSenders = SMSConfig.Filters.ALLOWED_BANKS +
-                SMSConfig.Filters.ALLOWED_PAYMENT_APPS +
-                SMSConfig.Filters.ALLOWED_CREDIT_CARDS +
-                SMSConfig.Filters.ALLOWED_INVESTMENT_APPS +
-                SMSConfig.Filters.ALLOWED_UTILITIES +
-                SMSConfig.Filters.ALLOWED_ECOMMERCE
-        
+        // v2.x: Use custom DLT-based filtering with empty excludeKeywords
         return FilterConfig(
-            whitelistMode = true,
-            senderFilters = SenderFilters(
-                allowedSenders = allAllowedSenders,
-                blockedSenders = SMSConfig.Filters.BLOCKED_SENDERS,
-                includeFinancialSenders = true,
-                senderPatterns = SMSConfig.Filters.SENDER_PATTERNS
+            whitelistMode = false,
+            dltConfig = DLTConfig(
+                enableDLTFiltering = true,
+                blockedMessageTypes = setOf(
+                    if (SMSConfig.DLTFiltering.BLOCK_PROMOTIONAL) DLTMessageType.PROMOTIONAL else null
+                ).filterNotNull().toSet(),
+                treatUnknownAsAllowed = SMSConfig.DLTFiltering.TREAT_UNKNOWN_AS_ALLOWED
             ),
             contentFilters = ContentFilters(
-                includeKeywords = SMSConfig.Filters.FINANCIAL_KEYWORDS,
-                excludeKeywords = SMSConfig.Filters.EXCLUDED_KEYWORDS,
-                minimumLength = SMSConfig.Filters.MIN_MESSAGE_LENGTH,
-                includeAmountPattern = true,
-                excludePromotional = true
+                excludeKeywords = emptyList(),  // 🚀 No keyword-based blacklisting
+                minimumLength = 10,             // Keep minimum length check
+                excludePromotional = false      // Disable promotional content filtering
             )
         )
     }
     
     private fun createSyncStrategy(): SyncStrategy {
-        return SyncStrategy(
-            mode = SyncMode.ADAPTIVE,
+        val syncStrategy = SyncStrategy(
             batchSize = SMSConfig.Collection.BATCH_SIZE,
-            uploadIntervalHours = SMSConfig.Collection.UPLOAD_INTERVAL_HOURS,
-            realtimeThreshold = SMSConfig.Collection.REALTIME_THRESHOLD,
-            maxRetryAttempts = SMSConfig.Collection.MAX_RETRY_ATTEMPTS
+            maxMessagesPerUpload = SMSConfig.Collection.MAX_MESSAGES_PER_UPLOAD,
+            uploadTimeoutMinutes = SMSConfig.Collection.UPLOAD_TIMEOUT_MINUTES
         )
+        
+        // Log the configuration being used in SMSCollectionService
+        Log.d("SMSCollectionService", "=== SMSCollectionService SYNC STRATEGY ===")
+        Log.d("SMSCollectionService", "Batch size: ${syncStrategy.batchSize}")
+        Log.d("SMSCollectionService", "Max messages per upload: ${syncStrategy.maxMessagesPerUpload}")
+        Log.d("SMSCollectionService", "Upload timeout: ${syncStrategy.uploadTimeoutMinutes} minutes")
+        Log.d("SMSCollectionService", "=== END SMSCollectionService CONFIG ===")
+        
+        return syncStrategy
     }
     
     private fun createNetworkConfig(): NetworkConfig {

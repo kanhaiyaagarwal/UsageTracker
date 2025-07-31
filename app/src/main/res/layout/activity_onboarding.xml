@@ -64,6 +64,54 @@
             android:layout_gravity="center" />
     </LinearLayout>
 
+    <!-- SMS Permission Section -->
+    <LinearLayout
+        android:id="@+id/sms_permission_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#334CAF50"
+        android:padding="16dp"
+        android:layout_marginBottom="16dp">
+        
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📱 SMS Financial Tracking"
+            android:textColor="#4CAF50"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp" />
+            
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allow SMS access to automatically track financial transactions from bank messages."
+            android:textColor="#CCCCCC"
+            android:textSize="12sp"
+            android:layout_marginBottom="8dp" />
+            
+        <TextView
+            android:id="@+id/sms_permission_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="✅ SMS permissions granted"
+            android:textColor="#4CAF50"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone" />
+            
+        <Button
+            android:id="@+id/grant_sms_permission_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Grant SMS Access"
+            android:textColor="#FFFFFF"
+            android:background="#4CAF50"
+            android:layout_gravity="center" />
+    </LinearLayout>
+
     <!-- Apps list -->
     <TextView
         android:layout_width="match_parent"

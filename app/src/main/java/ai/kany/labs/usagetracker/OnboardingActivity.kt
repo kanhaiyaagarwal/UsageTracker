@@ -1,9 +1,11 @@
 package ai.kany.labs.usagetracker
 
+import android.Manifest
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
@@ -12,12 +14,18 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 class OnboardingActivity : AppCompatActivity() {
     
     private lateinit var permissionWarning: LinearLayout
     private lateinit var grantPermissionButton: Button
+    private lateinit var smsPermissionSection: LinearLayout
+    private lateinit var grantSMSPermissionButton: Button
+    private lateinit var smsPermissionStatus: TextView
     private lateinit var appsList: LinearLayout
     private lateinit var selectedCounter: TextView
     private lateinit var skipButton: Button
@@ -26,6 +34,18 @@ class OnboardingActivity : AppCompatActivity() {
     private val selectedApps = mutableSetOf<String>()
     private val maxSelection = 5
     private lateinit var prefs: SharedPreferences
+    
+    // SMS Permission launcher
+    private val smsPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val allGranted = permissions.values.all { it }
+        updateSMSPermissionUI()
+        if (allGranted) {
+            // Save SMS permissions granted
+            prefs.edit().putBoolean("sms_permissions_granted", true).apply()
+        }
+    }
     
     // Default predefined apps
     private val defaultApps = listOf(
@@ -56,6 +76,9 @@ class OnboardingActivity : AppCompatActivity() {
     private fun initializeViews() {
         permissionWarning = findViewById(R.id.permission_warning)
         grantPermissionButton = findViewById(R.id.grant_permission_button)
+        smsPermissionSection = findViewById(R.id.sms_permission_section)
+        grantSMSPermissionButton = findViewById(R.id.grant_sms_permission_button)
+        smsPermissionStatus = findViewById(R.id.sms_permission_status)
         appsList = findViewById(R.id.apps_list)
         selectedCounter = findViewById(R.id.selected_counter)
         skipButton = findViewById(R.id.skip_button)
@@ -65,6 +88,10 @@ class OnboardingActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         grantPermissionButton.setOnClickListener {
             openUsageAccessSettings()
+        }
+        
+        grantSMSPermissionButton.setOnClickListener {
+            requestSMSPermissions()
         }
         
         skipButton.setOnClickListener {
@@ -83,6 +110,9 @@ class OnboardingActivity : AppCompatActivity() {
         
         // Show/hide permission warning
         permissionWarning.visibility = if (hasPermission) View.GONE else View.VISIBLE
+        
+        // Update SMS permission UI
+        updateSMSPermissionUI()
         
         // Update selected counter
         selectedCounter.text = "Selected: ${selectedApps.size}/$maxSelection"
@@ -257,5 +287,44 @@ class OnboardingActivity : AppCompatActivity() {
     private fun openUsageAccessSettings() {
         val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
         startActivity(intent)
+    }
+    
+    private fun updateSMSPermissionUI() {
+        val hasSMSPermissions = hasSMSPermissions()
+        
+        if (hasSMSPermissions) {
+            smsPermissionStatus.visibility = View.VISIBLE
+            grantSMSPermissionButton.visibility = View.GONE
+            smsPermissionStatus.text = "✅ SMS permissions granted"
+        } else {
+            smsPermissionStatus.visibility = View.GONE
+            grantSMSPermissionButton.visibility = View.VISIBLE
+        }
+    }
+    
+    private fun hasSMSPermissions(): Boolean {
+        val requiredPermissions = arrayOf(
+            Manifest.permission.READ_SMS,
+            Manifest.permission.RECEIVE_SMS
+        )
+        
+        return requiredPermissions.all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+    
+    private fun requestSMSPermissions() {
+        val requiredPermissions = arrayOf(
+            Manifest.permission.READ_SMS,
+            Manifest.permission.RECEIVE_SMS
+        )
+        
+        val missingPermissions = requiredPermissions.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        
+        if (missingPermissions.isNotEmpty()) {
+            smsPermissionLauncher.launch(missingPermissions.toTypedArray())
+        }
     }
 }
