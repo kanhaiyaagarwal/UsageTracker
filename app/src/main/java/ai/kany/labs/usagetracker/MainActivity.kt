@@ -31,6 +31,8 @@ class MainActivity : AppCompatActivity() {
     
     // Usage views
     private lateinit var refreshButton: Button
+    private lateinit var detectObjectButton: Button
+    private lateinit var viewCollectionButton: Button
     private lateinit var lastUpdatedText: TextView
     private lateinit var appsContainer: LinearLayout
     
@@ -76,6 +78,8 @@ class MainActivity : AppCompatActivity() {
         
         // Main views
         refreshButton = findViewById(R.id.refresh_button)
+        detectObjectButton = findViewById(R.id.detect_object_button)
+        viewCollectionButton = findViewById(R.id.view_collection_button)
         lastUpdatedText = findViewById(R.id.last_updated)
         appsContainer = findViewById(R.id.apps_container)
     }
@@ -87,6 +91,16 @@ class MainActivity : AppCompatActivity() {
         
         refreshButton.setOnClickListener {
             updateUsageData()
+        }
+        
+        detectObjectButton.setOnClickListener {
+            val intent = Intent(this, ObjectDetectionActivity::class.java)
+            startActivity(intent)
+        }
+        
+        viewCollectionButton.setOnClickListener {
+            val intent = Intent(this, CollectionActivity::class.java)
+            startActivity(intent)
         }
     }
     

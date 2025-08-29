@@ -4,6 +4,12 @@
 
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    
+    <uses-feature android:name="android.hardware.camera" android:required="true" />
+    <uses-feature android:name="android.hardware.camera.autofocus" />
 
     <application
         android:allowBackup="true"
@@ -27,6 +33,24 @@
         <activity
             android:name=".OnboardingActivity"
             android:exported="false" />
+            
+        <activity
+            android:name=".ObjectDetectionActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+            
+        <activity
+            android:name=".CollectionActivity"
+            android:exported="false" />
+            
+        <activity
+            android:name=".ObjectDetailActivity"
+            android:exported="false" />
+            
+        <activity
+            android:name=".ImageViewActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
         <receiver 
             android:name=".AppUsageWidgetProvider"
@@ -48,6 +72,16 @@
                 <action android:name="ai.kany.labs.usagetracker.BACKUP_USAGE" />
             </intent-filter>
         </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/fileprovider_paths" />
+        </provider>
         
     </application>
 

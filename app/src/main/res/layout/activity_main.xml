@@ -15,16 +15,29 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
+            android:layout_marginTop="48dp"
             android:layout_marginBottom="16dp">
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Usage Tracker"
+                android:text=""
                 android:textColor="#FFFFFF"
                 android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/view_collection_button"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="📦 Collection"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:background="@drawable/refresh_button_background"
+                android:minWidth="90dp"
+                android:layout_marginEnd="8dp" />
 
             <Button
                 android:id="@+id/refresh_button"
@@ -36,6 +49,19 @@
                 android:background="@drawable/refresh_button_background"
                 android:minWidth="80dp" />
         </LinearLayout>
+
+        <!-- Object Detection Button -->
+        <Button
+            android:id="@+id/detect_object_button"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="📱 Detect Objects"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:background="@drawable/refresh_button_background"
+            android:layout_marginBottom="16dp"
+            android:drawablePadding="8dp" />
 
         <!-- Permission Status -->
         <LinearLayout
@@ -76,15 +102,6 @@
             
         </LinearLayout>
 
-        <!-- Instructions -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Add the Usage Tracker widget to your home screen to see this data at a glance."
-            android:textSize="12sp"
-            android:textColor="#999999"
-            android:gravity="center"
-            android:layout_marginTop="16dp" />
 
         <!-- Last Updated -->
         <TextView
