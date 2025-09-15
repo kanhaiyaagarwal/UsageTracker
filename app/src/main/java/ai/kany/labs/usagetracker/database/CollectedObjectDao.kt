@@ -8,6 +8,9 @@ interface CollectedObjectDao {
     
     @Query("SELECT * FROM collected_objects ORDER BY collectedAt DESC")
     fun getAllObjects(): Flow<List<CollectedObject>>
+
+    @Query("SELECT * FROM collected_objects ORDER BY collectedAt DESC")
+    suspend fun getAllObjectsList(): List<CollectedObject>
     
     @Query("SELECT * FROM collected_objects WHERE id = :id")
     suspend fun getObjectById(id: String): CollectedObject?

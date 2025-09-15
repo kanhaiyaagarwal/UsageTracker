@@ -81,18 +81,25 @@ class ObjectDetectionActivity : AppCompatActivity() {
         }
     }
 
+    private var fromConversation = false
+    private var existingConversationId: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_object_detection)
-        
+
+        // Check if launched from conversation
+        fromConversation = intent.getBooleanExtra("from_conversation", false)
+        existingConversationId = intent.getStringExtra("conversation_id")
+
         initializeViews()
         setupClickListeners()
         initializeObjectDetector()
-        
+
         collectionRepository = ObjectCollectionRepository(this)
         conversationRepository = ConversationRepository(this)
         cameraExecutor = Executors.newSingleThreadExecutor()
-        
+
         if (allPermissionsGranted()) {
             startCamera()
         } else {
@@ -388,27 +395,60 @@ class ObjectDetectionActivity : AppCompatActivity() {
                 }
             }
 
-            // Navigate to conversation immediately with loading state
             if (imagePath != null) {
                 val imageFile = File(imagePath)
                 if (imageFile.exists()) {
-                    // Navigate to conversation activity immediately with loading state
-                    val intent = Intent(this@ObjectDetectionActivity, ConversationActivity::class.java).apply {
-                        putExtra("object_name", detectedObject.name)
-                        putExtra("image_path", imagePath)
-                        putExtra("loading_state", true) // Indicate we need to start conversation
+                    if (fromConversation && existingConversationId != null) {
+                        // Add image to existing conversation
+                        try {
+                            // Set the active conversation first using resumeConversation
+                            val conversationId = existingConversationId ?: return@launch
+                            conversationRepository.resumeConversation(conversationId)
+
+                            val result = conversationRepository.addImageToConversation(imageFile)
+                            result.fold(
+                                onSuccess = {
+                                    Toast.makeText(
+                                        this@ObjectDetectionActivity,
+                                        "Image added to conversation",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    // Go back to conversation
+                                    finish()
+                                },
+                                onFailure = { error ->
+                                    Log.e(TAG, "Failed to add image to conversation", error)
+                                    Toast.makeText(
+                                        this@ObjectDetectionActivity,
+                                        "Failed to add image: ${error.message}",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            )
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error adding image to conversation", e)
+                            Toast.makeText(
+                                this@ObjectDetectionActivity,
+                                "Failed to add image to conversation",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } else {
+                        // Start new conversation (original behavior)
+                        val intent = Intent(this@ObjectDetectionActivity, ConversationActivity::class.java).apply {
+                            putExtra("object_name", detectedObject.name)
+                            putExtra("image_path", imagePath)
+                            putExtra("loading_state", true) // Indicate we need to start conversation
+                        }
+
+                        Toast.makeText(
+                            this@ObjectDetectionActivity,
+                            "Opening conversation...",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        startActivity(intent)
                     }
-
-                    Toast.makeText(
-                        this@ObjectDetectionActivity,
-                        "Opening conversation...",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    startActivity(intent)
-
-                    // Note: ConversationActivity will handle starting the conversation in background
-                    // No need to call startConversationInBackground here to avoid duplicates
 
                     // Reset processing flag after successful navigation
                     isProcessingConversation = false

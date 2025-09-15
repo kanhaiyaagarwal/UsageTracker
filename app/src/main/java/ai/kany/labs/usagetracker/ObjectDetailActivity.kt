@@ -13,12 +13,14 @@ import com.bumptech.glide.Glide
 import kotlinx.coroutines.launch
 import ai.kany.labs.usagetracker.database.CollectedObject
 import ai.kany.labs.usagetracker.repository.ObjectCollectionRepository
+import ai.kany.labs.usagetracker.repository.ConversationRepository
 import java.io.File
 import java.util.*
 
 class ObjectDetailActivity : AppCompatActivity() {
     
     private lateinit var repository: ObjectCollectionRepository
+    private lateinit var conversationRepository: ConversationRepository
     private lateinit var currentObject: CollectedObject
     
     // Views
@@ -42,6 +44,7 @@ class ObjectDetailActivity : AppCompatActivity() {
     private lateinit var categoryText: TextView
     private lateinit var timestampText: TextView
     private lateinit var deleteButton: Button
+    private lateinit var startConversationButton: Button
     
     // Data
     private var purchaseDate: Long? = null
@@ -58,6 +61,7 @@ class ObjectDetailActivity : AppCompatActivity() {
         setContentView(R.layout.activity_object_detail)
         
         repository = ObjectCollectionRepository(this)
+        conversationRepository = ConversationRepository(this)
         
         initializeViews()
         setupClickListeners()
@@ -92,6 +96,7 @@ class ObjectDetailActivity : AppCompatActivity() {
         categoryText = findViewById(R.id.categoryText)
         timestampText = findViewById(R.id.timestampText)
         deleteButton = findViewById(R.id.deleteButton)
+        startConversationButton = findViewById(R.id.startConversationButton)
     }
     
     private fun setupClickListeners() {
@@ -122,6 +127,7 @@ class ObjectDetailActivity : AppCompatActivity() {
         }
         
         deleteButton.setOnClickListener { deleteObject() }
+        startConversationButton.setOnClickListener { startConversationForObject() }
     }
     
     private fun loadObject(objectId: String) {
@@ -369,5 +375,40 @@ class ObjectDetailActivity : AppCompatActivity() {
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun startConversationForObject() {
+        // Check if object already has a conversation ID (resume existing conversation)
+        if (!currentObject.conversationId.isNullOrEmpty()) {
+            // Resume existing conversation
+            val intent = Intent(this, ConversationActivity::class.java).apply {
+                putExtra("conversation_id", currentObject.conversationId)
+                putExtra("object_name", currentObject.objectName)
+            }
+            startActivity(intent)
+            return
+        }
+
+        // Check if object has an image file for new conversation
+        val imageFile = if (!currentObject.imagePath.isNullOrEmpty()) {
+            File(currentObject.imagePath)
+        } else null
+
+        if (imageFile != null && imageFile.exists()) {
+            // Start new conversation with existing image from this object
+            val intent = Intent(this, ConversationActivity::class.java).apply {
+                putExtra("object_name", currentObject.objectName)
+                putExtra("image_path", currentObject.imagePath)
+                putExtra("loading_state", true)
+            }
+            startActivity(intent)
+        } else {
+            // No image available, show message and option to take photo
+            Toast.makeText(
+                this,
+                "This object doesn't have an image. Please add an image first to start a conversation.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 }

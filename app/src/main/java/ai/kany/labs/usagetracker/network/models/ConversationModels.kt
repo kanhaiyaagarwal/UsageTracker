@@ -30,12 +30,15 @@ data class AnalyzeImageUploadResponse(
 )
 
 data class SendMessageResponse(
-    @SerializedName("success") val success: Boolean,
+    @SerializedName("conversation_id") val conversationId: String,
+    @SerializedName("response_id") val responseId: String,
     @SerializedName("ai_response") val aiResponse: String,
+    @SerializedName("response_type") val responseType: String,
     @SerializedName("suggested_questions") val suggestedQuestions: List<SuggestedQuestion>?,
+    @SerializedName("conversation_status") val conversationStatus: String,
     @SerializedName("data_completeness") val dataCompleteness: Float,
-    @SerializedName("next_action") val nextAction: String?,
-    @SerializedName("conversation_complete") val conversationComplete: Boolean = false
+    @SerializedName("metadata") val metadata: Map<String, Any>?,
+    @SerializedName("timestamp") val timestamp: String
 )
 
 data class AddImageToConversationResponse(
@@ -55,9 +58,26 @@ data class AddDocumentToConversationResponse(
 )
 
 data class EndConversationResponse(
-    @SerializedName("success") val success: Boolean,
-    @SerializedName("message") val message: String,
-    @SerializedName("final_summary") val finalSummary: ConversationSummary?
+    @SerializedName("conversation_id") val conversationId: String,
+    @SerializedName("user_id") val userId: String,
+    @SerializedName("status") val status: String,
+    @SerializedName("goal") val goal: String,
+    @SerializedName("interaction_style") val interactionStyle: String,
+    @SerializedName("created_at") val createdAt: String,
+    @SerializedName("last_activity") val lastActivity: String,
+    @SerializedName("duration_minutes") val durationMinutes: Double,
+    @SerializedName("messages_count") val messagesCount: Int,
+    @SerializedName("data_completeness") val dataCompleteness: Float,
+    @SerializedName("completed_topics") val completedTopics: List<String>,
+    @SerializedName("collected_data") val collectedData: Map<String, Any>?,
+    @SerializedName("extracted_entities") val extractedEntities: Map<String, Any>?,
+    @SerializedName("context") val context: Map<String, Any>?,
+    @SerializedName("session_metadata") val sessionMetadata: Map<String, Any>?,
+    @SerializedName("end_reason") val endReason: String,
+    @SerializedName("ended_at") val endedAt: String,
+    @SerializedName("final_data_completeness") val finalDataCompleteness: Float,
+    @SerializedName("total_messages") val totalMessages: Int,
+    @SerializedName("conversation_duration_minutes") val conversationDurationMinutes: Double
 )
 
 data class ActiveSessionsResponse(

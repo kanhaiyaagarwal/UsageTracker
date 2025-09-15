@@ -124,28 +124,30 @@ class ConversationRepository(context: Context) {
             )
             _messages.value = _messages.value + userMessage
 
+            // Save user message to database
+            saveMessageToDatabase(userMessage)
+
             // Send to API
             val result = apiClient.sendMessage(conversationId, message)
 
             result.fold(
                 onSuccess = { response ->
-                    if (response.success) {
-                        // Add AI response
-                        val aiMessage = ConversationMessage(
-                            conversationId = conversationId,
-                            content = response.aiResponse,
-                            sender = MessageSender.ASSISTANT,
-                            suggestedQuestions = response.suggestedQuestions
-                        )
+                    // Add AI response
+                    val aiMessage = ConversationMessage(
+                        conversationId = conversationId,
+                        content = response.aiResponse,
+                        sender = MessageSender.ASSISTANT,
+                        suggestedQuestions = response.suggestedQuestions
+                    )
 
-                        _messages.value = _messages.value + aiMessage
-                        _suggestedQuestions.value = response.suggestedQuestions ?: emptyList()
-                        _dataCompleteness.value = response.dataCompleteness
+                    _messages.value = _messages.value + aiMessage
+                    _suggestedQuestions.value = response.suggestedQuestions ?: emptyList()
+                    _dataCompleteness.value = response.dataCompleteness
 
-                        Result.success(aiMessage)
-                    } else {
-                        Result.failure(Exception("Failed to send message"))
-                    }
+                    // Save AI message to database
+                    saveMessageToDatabase(aiMessage)
+
+                    Result.success(aiMessage)
                 },
                 onFailure = { error ->
                     // Mark user message as failed
@@ -165,6 +167,35 @@ class ConversationRepository(context: Context) {
         }
     }
 
+    // Helper method to convert unsupported image formats to JPEG
+    private fun convertImageToSupportedFormat(originalFile: File): File {
+        val supportedFormats = listOf("jpg", "jpeg", "png", "webp")
+        val extension = originalFile.extension.lowercase()
+
+        // If already supported format, return as-is
+        if (extension in supportedFormats) {
+            return originalFile
+        }
+
+        // Convert unsupported formats (mpo, heic, etc.) to JPEG
+        return try {
+            val bitmap = android.graphics.BitmapFactory.decodeFile(originalFile.absolutePath)
+                ?: throw Exception("Could not decode image file")
+
+            val convertedFile = File(originalFile.parent, "${originalFile.nameWithoutExtension}_converted.jpg")
+
+            convertedFile.outputStream().use { outputStream ->
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, outputStream)
+            }
+
+            convertedFile
+        } catch (e: Exception) {
+            // If conversion fails, return original file and let backend handle error
+            android.util.Log.w("ConversationRepo", "Failed to convert image format: ${e.message}")
+            originalFile
+        }
+    }
+
     suspend fun addImageToConversation(
         imageFile: File,
         imageType: String? = null
@@ -175,7 +206,10 @@ class ConversationRepository(context: Context) {
         return try {
             _isLoading.value = true
 
-            val result = apiClient.addImageToConversation(conversationId, imageFile, imageType)
+            // Convert image to supported format if needed
+            val processedImageFile = convertImageToSupportedFormat(imageFile)
+
+            val result = apiClient.addImageToConversation(conversationId, processedImageFile, imageType)
 
             result.fold(
                 onSuccess = { response ->
@@ -248,7 +282,7 @@ class ConversationRepository(context: Context) {
         }
     }
 
-    suspend fun endConversation(reason: String = "user_completed"): Result<ConversationSummary?> {
+    suspend fun endConversation(reason: String = "user_completed"): Result<EndConversationResponse> {
         val conversationId = _currentConversation.value
             ?: return Result.failure(Exception("No active conversation"))
 
@@ -259,17 +293,14 @@ class ConversationRepository(context: Context) {
 
             result.fold(
                 onSuccess = { response ->
-                    if (response.success) {
-                        // Clear current conversation state
-                        _currentConversation.value = null
-                        _messages.value = emptyList()
-                        _suggestedQuestions.value = emptyList()
-                        _dataCompleteness.value = 0f
+                    // Clear current conversation state
+                    _currentConversation.value = null
+                    _messages.value = emptyList()
+                    _suggestedQuestions.value = emptyList()
+                    _dataCompleteness.value = 0f
 
-                        Result.success(response.finalSummary)
-                    } else {
-                        Result.failure(Exception("Failed to end conversation"))
-                    }
+                    // Return conversation summary data
+                    Result.success(response)
                 },
                 onFailure = { error ->
                     Result.failure(error)

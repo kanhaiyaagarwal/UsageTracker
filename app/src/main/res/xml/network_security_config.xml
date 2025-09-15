@@ -4,6 +4,6 @@
         <domain includeSubdomains="true">localhost</domain>
         <domain includeSubdomains="true">127.0.0.1</domain>
         <domain includeSubdomains="true">10.0.2.2</domain> <!-- Android emulator host -->
-        <domain includeSubdomains="true">192.168.0.108</domain> <!-- Your computer's IP -->
+        <domain includeSubdomains="true">192.168.0.101</domain> <!-- Your computer's IP -->
     </domain-config>
 </network-security-config>

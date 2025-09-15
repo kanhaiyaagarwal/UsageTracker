@@ -95,7 +95,7 @@ class VisionApiClient(context: Context) {
     ): Result<AddImageToConversationResponse> {
         return try {
             val imagePart = createImagePart(imageFile, "file")
-            val imageTypeBody = imageType?.toRequestBody("text/plain".toMediaType())
+            val imageTypeBody = (imageType ?: "").toRequestBody("text/plain".toMediaType())
 
             val response = apiService.addImageToConversation(
                 conversationId = conversationId,

@@ -515,6 +515,17 @@
 
         </androidx.cardview.widget.CardView>
 
+        <!-- Start Conversation Button -->
+        <Button
+            android:id="@+id/startConversationButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginBottom="8dp"
+            android:text="💬 Start Conversation"
+            android:textColor="#4CAF50"
+            android:textSize="14sp"
+            android:background="@drawable/refresh_button_background" />
+
         <!-- Delete Button -->
         <Button
             android:id="@+id/deleteButton"

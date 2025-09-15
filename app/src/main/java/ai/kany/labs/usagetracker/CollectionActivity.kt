@@ -15,6 +15,7 @@ import ai.kany.labs.usagetracker.database.CollectedObject
 import ai.kany.labs.usagetracker.repository.ObjectCollectionRepository
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import java.io.File
 
 class CollectionActivity : AppCompatActivity() {
     
@@ -253,6 +254,10 @@ class CollectionActivity : AppCompatActivity() {
     }
     
     private fun showObjectDetails(collectedObject: CollectedObject) {
+        openObjectDetails(collectedObject)
+    }
+
+    private fun openObjectDetails(collectedObject: CollectedObject) {
         val intent = Intent(this, ObjectDetailActivity::class.java)
         intent.putExtra(ObjectDetailActivity.EXTRA_OBJECT_ID, collectedObject.id)
         startActivity(intent)

@@ -78,6 +78,21 @@ class ObjectCollectionRepository(context: Context) {
         }
     }
     
+    // Update object with conversation ID
+    suspend fun updateObjectConversationId(objectName: String, imagePath: String?, conversationId: String) {
+        // Find the object by name and image path, then update its conversation ID
+        val existingObjects = dao.getAllObjectsList()
+        val targetObject = existingObjects.find { obj ->
+            obj.objectName == objectName &&
+            (imagePath == null || obj.imagePath == imagePath)
+        }
+
+        targetObject?.let { obj ->
+            val updatedObject = obj.copy(conversationId = conversationId)
+            dao.updateObject(updatedObject)
+        }
+    }
+
     // Export collection to JSON
     suspend fun exportCollectionToJson(): String {
         val allObjects = dao.getAllObjects()

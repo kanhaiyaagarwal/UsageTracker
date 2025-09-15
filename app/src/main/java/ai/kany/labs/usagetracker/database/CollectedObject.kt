@@ -22,7 +22,8 @@ data class CollectedObject(
     val warrantyDate: Long? = null, // When warranty expires
     val reminderText: String = "", // Reminder text
     val reminderDate: Long? = null, // When to remind
-    val isReminderActive: Boolean = false // Is reminder enabled
+    val isReminderActive: Boolean = false, // Is reminder enabled
+    val conversationId: String? = null // Associated conversation ID
 ) {
     fun getFormattedTimestamp(): String {
         return java.text.SimpleDateFormat("MMM dd, yyyy HH:mm", java.util.Locale.getDefault())

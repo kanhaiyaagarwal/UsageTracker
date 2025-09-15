@@ -16,6 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ai.kany.labs.usagetracker.repository.ConversationRepository
+import ai.kany.labs.usagetracker.repository.ObjectCollectionRepository
 import ai.kany.labs.usagetracker.network.models.ConversationMessage
 import ai.kany.labs.usagetracker.network.models.SuggestedQuestion
 import kotlinx.coroutines.launch
@@ -36,13 +37,13 @@ class ConversationActivity : AppCompatActivity() {
     private lateinit var dataCompletenessText: TextView
 
     private lateinit var conversationRepository: ConversationRepository
+    private lateinit var objectCollectionRepository: ObjectCollectionRepository
     private var conversationId: String? = null
     private var objectName: String? = null
 
     companion object {
         private const val TAG = "ConversationActivity"
         private val REQUIRED_PERMISSIONS = arrayOf(
-            Manifest.permission.READ_EXTERNAL_STORAGE,
             Manifest.permission.CAMERA
         )
     }
@@ -66,19 +67,24 @@ class ConversationActivity : AppCompatActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        val allGranted = permissions.entries.all { it.value }
-        if (!allGranted) {
-            Toast.makeText(this, "Permissions required for file access", Toast.LENGTH_SHORT).show()
+        val cameraGranted = permissions[Manifest.permission.CAMERA] == true
+        if (cameraGranted) {
+            // Camera permission granted, execute pending action
+            pendingCameraAction?.invoke()
+            pendingCameraAction = null
+        } else {
+            Toast.makeText(this, "Camera permission required", Toast.LENGTH_SHORT).show()
         }
     }
 
+    private var pendingCameraAction: (() -> Unit)? = null
     private var currentPhotoUri: Uri? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_conversation)
 
-        // Adjust layout when keyboard appears
+        // Adjust layout when keyboard appears - move content up
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         conversationId = intent.getStringExtra("conversation_id")
@@ -113,6 +119,8 @@ class ConversationActivity : AppCompatActivity() {
                     result.fold(
                         onSuccess = { convId ->
                             conversationId = convId
+                            // Update the object with the conversation ID for future access
+                            updateObjectWithConversationId(convId)
                             // Remove loading message and continue with normal flow
                             messagesAdapter.removeMessage("loading")
                             observeConversationState()
@@ -187,12 +195,15 @@ class ConversationActivity : AppCompatActivity() {
             }
         }
 
-        // Focus listener to auto-scroll
+        // Focus listener to auto-scroll and ensure proper keyboard behavior
         messageInput.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus && messagesAdapter.itemCount > 0) {
-                messagesRecyclerView.postDelayed({
-                    messagesRecyclerView.scrollToPosition(messagesAdapter.itemCount - 1)
-                }, 300) // Delay to account for keyboard animation
+            if (hasFocus) {
+                // Scroll to bottom when input gets focus
+                if (messagesAdapter.itemCount > 0) {
+                    messagesRecyclerView.postDelayed({
+                        messagesRecyclerView.scrollToPosition(messagesAdapter.itemCount - 1)
+                    }, 300) // Delay to account for keyboard animation
+                }
             }
         }
 
@@ -211,6 +222,7 @@ class ConversationActivity : AppCompatActivity() {
 
     private fun initializeRepository() {
         conversationRepository = ConversationRepository(this)
+        objectCollectionRepository = ObjectCollectionRepository(this)
     }
 
     private fun observeConversationState() {
@@ -296,12 +308,12 @@ class ConversationActivity : AppCompatActivity() {
     }
 
     private fun showAttachmentOptions() {
-        if (!hasRequiredPermissions()) {
-            requestPermissions()
-            return
-        }
+        // No permissions needed for file picker, show dialog directly
+        showAttachmentOptionsDialog()
+    }
 
-        val options = arrayOf("Take Photo", "Choose Image", "Choose Document")
+    private fun showAttachmentOptionsDialog() {
+        val options = arrayOf("Take Photo", "Choose Image", "Choose Document", "Camera Detection")
 
         AlertDialog.Builder(this)
             .setTitle("Add to Conversation")
@@ -310,12 +322,42 @@ class ConversationActivity : AppCompatActivity() {
                     0 -> takePhoto()
                     1 -> chooseImage()
                     2 -> chooseDocument()
+                    3 -> openCameraDetection()
                 }
             }
             .show()
     }
 
+    private fun openCameraDetection() {
+        // Check camera permission before opening camera detection
+        if (!hasCameraPermission()) {
+            requestCameraPermissionAndThen { openCameraDetectionInternal() }
+            return
+        }
+
+        openCameraDetectionInternal()
+    }
+
+    private fun openCameraDetectionInternal() {
+        // Start ObjectDetectionActivity for camera detection
+        val intent = Intent(this, ObjectDetectionActivity::class.java).apply {
+            putExtra("from_conversation", true)
+            putExtra("conversation_id", conversationId)
+        }
+        startActivity(intent)
+    }
+
     private fun takePhoto() {
+        // Check camera permission only when taking photo
+        if (!hasCameraPermission()) {
+            requestCameraPermissionAndThen { takePhotoInternal() }
+            return
+        }
+
+        takePhotoInternal()
+    }
+
+    private fun takePhotoInternal() {
         try {
             val photoFile = File(cacheDir, "temp_photo_${System.currentTimeMillis()}.jpg")
             currentPhotoUri = androidx.core.content.FileProvider.getUriForFile(
@@ -396,7 +438,15 @@ class ConversationActivity : AppCompatActivity() {
         val inputStream = contentResolver.openInputStream(uri)
             ?: throw Exception("Cannot open file")
 
-        val fileName = "temp_${System.currentTimeMillis()}"
+        // Get original filename and extension from URI
+        val originalFileName = getFileNameFromUri(uri)
+        val extension = originalFileName?.substringAfterLast('.', "") ?: ""
+
+        val fileName = if (extension.isNotEmpty()) {
+            "temp_${System.currentTimeMillis()}.$extension"
+        } else {
+            "temp_${System.currentTimeMillis()}"
+        }
         val tempFile = File(cacheDir, fileName)
 
         FileOutputStream(tempFile).use { outputStream ->
@@ -408,9 +458,23 @@ class ConversationActivity : AppCompatActivity() {
         return tempFile
     }
 
+    private fun getFileNameFromUri(uri: Uri): String? {
+        return contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            cursor.moveToFirst()
+            if (nameIndex != -1) cursor.getString(nameIndex) else null
+        }
+    }
+
     private fun isImageFile(file: File): Boolean {
         val extension = file.extension.lowercase()
-        return extension in listOf("jpg", "jpeg", "png", "gif", "webp")
+        // Include both supported formats and convertible formats
+        return extension in listOf(
+            // Backend supported formats
+            "jpg", "jpeg", "png", "webp",
+            // Convertible formats (Android can decode these)
+            "mpo", "heic", "heif", "bmp", "gif", "tiff", "tif"
+        )
     }
 
     private fun showEndConversationDialog() {
@@ -451,14 +515,17 @@ class ConversationActivity : AppCompatActivity() {
         }
     }
 
-    private fun hasRequiredPermissions(): Boolean {
-        return REQUIRED_PERMISSIONS.all { permission ->
-            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
-        }
+    private fun hasCameraPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun requestPermissions() {
-        permissionLauncher.launch(REQUIRED_PERMISSIONS)
+    private fun requestCameraPermission() {
+        permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+    }
+
+    private fun requestCameraPermissionAndThen(action: () -> Unit) {
+        pendingCameraAction = action
+        requestCameraPermission()
     }
 
     private fun setupKeyboardListener() {
@@ -470,12 +537,31 @@ class ConversationActivity : AppCompatActivity() {
             val keypadHeight = screenHeight - rect.bottom
 
             if (keypadHeight > screenHeight * 0.15) {
-                // Keyboard is probably visible, scroll to bottom
+                // Keyboard is visible - scroll to bottom and ensure input is visible
                 if (messagesAdapter.itemCount > 0) {
                     messagesRecyclerView.postDelayed({
                         messagesRecyclerView.scrollToPosition(messagesAdapter.itemCount - 1)
-                    }, 100)
+                    }, 50)
                 }
+
+                // Ensure the input field stays visible
+                messageInput.postDelayed({
+                    messageInput.requestFocus()
+                }, 100)
+            }
+        }
+    }
+
+    private fun updateObjectWithConversationId(conversationId: String) {
+        lifecycleScope.launch {
+            try {
+                objectCollectionRepository.updateObjectConversationId(
+                    objectName = objectName ?: "",
+                    imagePath = intent.getStringExtra("image_path"),
+                    conversationId = conversationId
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to update object with conversation ID", e)
             }
         }
     }

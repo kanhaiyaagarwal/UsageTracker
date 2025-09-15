@@ -22,15 +22,15 @@ interface VisionApiService {
     ): Response<SendMessageResponse>
 
     @Multipart
-    @POST("ai/v1/conversation/{id}/add-image")
+    @POST("ai/v1/vision/conversation/{id}/add-image")
     suspend fun addImageToConversation(
         @Path("id") conversationId: String,
         @Part file: MultipartBody.Part,
-        @Part("image_type") imageType: RequestBody? = null
+        @Part("image_type") imageType: RequestBody
     ): Response<AddImageToConversationResponse>
 
     @Multipart
-    @POST("ai/v1/conversation/{id}/add-document")
+    @POST("ai/v1/vision/conversation/{id}/add-document")
     suspend fun addDocumentToConversation(
         @Path("id") conversationId: String,
         @Part file: MultipartBody.Part,

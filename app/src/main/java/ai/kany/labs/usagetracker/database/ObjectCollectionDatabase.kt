@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ConversationEntity::class,
         ConversationMessageEntity::class
     ],
-    version = 4, // Increment version to force fresh database
+    version = 5, // Added conversationId field to CollectedObject
     exportSchema = false
 )
 abstract class ObjectCollectionDatabase : RoomDatabase() {
@@ -77,13 +77,20 @@ abstract class ObjectCollectionDatabase : RoomDatabase() {
             }
         }
         
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add conversationId column to collected_objects table
+                database.execSQL("ALTER TABLE collected_objects ADD COLUMN conversationId TEXT")
+            }
+        }
+
         fun getDatabase(context: Context): ObjectCollectionDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     ObjectCollectionDatabase::class.java,
                     "object_collection_database"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_4_5)
                 .fallbackToDestructiveMigration() // For development - allows clearing DB on schema conflicts
                 .build()
                 INSTANCE = instance
