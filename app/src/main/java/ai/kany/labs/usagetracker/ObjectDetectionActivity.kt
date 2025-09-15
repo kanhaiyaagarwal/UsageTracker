@@ -22,6 +22,7 @@ import kotlinx.coroutines.*
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import ai.kany.labs.usagetracker.repository.ObjectCollectionRepository
+import ai.kany.labs.usagetracker.repository.ConversationRepository
 import java.io.File
 import java.io.FileOutputStream
 import android.graphics.Bitmap
@@ -49,9 +50,11 @@ class ObjectDetectionActivity : AppCompatActivity() {
     
     private lateinit var objectDetector: ObjectDetector
     private lateinit var collectionRepository: ObjectCollectionRepository
+    private lateinit var conversationRepository: ConversationRepository
     private var isDetecting = false
     private var cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-    
+    private var isProcessingConversation = false // Prevent duplicate API calls
+
     private val detectedObjects = mutableListOf<DetectedObject>()
     private var lastProcessingTime = 0L
     private val processingInterval = 500L // Process every 500ms
@@ -87,6 +90,7 @@ class ObjectDetectionActivity : AppCompatActivity() {
         initializeObjectDetector()
         
         collectionRepository = ObjectCollectionRepository(this)
+        conversationRepository = ConversationRepository(this)
         cameraExecutor = Executors.newSingleThreadExecutor()
         
         if (allPermissionsGranted()) {
@@ -349,43 +353,157 @@ class ObjectDetectionActivity : AppCompatActivity() {
     }
     
     private fun addObjectToCollection(detectedObject: DetectedObject) {
+        // Prevent multiple API calls
+        if (isProcessingConversation) {
+            Toast.makeText(this, "Already processing a conversation, please wait...", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Stop detection immediately when user taps on an object
+        if (isDetecting) {
+            stopDetection()
+        }
+
+        isProcessingConversation = true
+
         CoroutineScope(Dispatchers.Main).launch {
             // Capture the current camera image on main thread
             val imagePath = captureCurrentImage(detectedObject)
-            
-            // Switch to IO thread for database operations
-            val result = withContext(Dispatchers.IO) {
+
+            // Add to local collection first (for backup/offline use)
+            val localResult = withContext(Dispatchers.IO) {
                 collectionRepository.addDetectedObjectToCollection(detectedObject, imagePath)
             }
-            
-            // Back on main thread for UI updates
-            if (result.isSuccess) {
-                Toast.makeText(
-                    this@ObjectDetectionActivity,
-                    "Added '${detectedObject.name}' to collection!",
-                    Toast.LENGTH_SHORT
-                ).show()
-                
-                Log.d(TAG, "Object added to collection: ${detectedObject.name} (${detectedObject.confidence})")
-            } else {
-                val error = result.exceptionOrNull()
+
+            if (localResult.isFailure) {
+                val error = localResult.exceptionOrNull()
                 if (error?.message?.contains("Duplicate") == true) {
                     Toast.makeText(
                         this@ObjectDetectionActivity,
                         "Object already added recently",
                         Toast.LENGTH_SHORT
                     ).show()
-                } else {
+                    isProcessingConversation = false
+                    return@launch
+                }
+            }
+
+            // Navigate to conversation immediately with loading state
+            if (imagePath != null) {
+                val imageFile = File(imagePath)
+                if (imageFile.exists()) {
+                    // Navigate to conversation activity immediately with loading state
+                    val intent = Intent(this@ObjectDetectionActivity, ConversationActivity::class.java).apply {
+                        putExtra("object_name", detectedObject.name)
+                        putExtra("image_path", imagePath)
+                        putExtra("loading_state", true) // Indicate we need to start conversation
+                    }
+
                     Toast.makeText(
                         this@ObjectDetectionActivity,
-                        "Failed to add object: ${error?.message}",
+                        "Opening conversation...",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                    startActivity(intent)
+
+                    // Note: ConversationActivity will handle starting the conversation in background
+                    // No need to call startConversationInBackground here to avoid duplicates
+
+                    // Reset processing flag after successful navigation
+                    isProcessingConversation = false
+                } else {
+                    Log.w(TAG, "Image file not found: $imagePath")
+                    Toast.makeText(
+                        this@ObjectDetectionActivity,
+                        "Image capture failed, added to local collection only",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
-                
-                Log.w(TAG, "Failed to add object to collection", error)
+            } else {
+                Toast.makeText(
+                    this@ObjectDetectionActivity,
+                    "Image capture failed, added to local collection only",
+                    Toast.LENGTH_SHORT
+                ).show()
+                isProcessingConversation = false
+            }
+        }.invokeOnCompletion { throwable ->
+            // Ensure processing flag is reset even if there's an error
+            if (throwable != null) {
+                Log.e(TAG, "Error in addObjectToCollection", throwable)
+                runOnUiThread {
+                    isProcessingConversation = false
+                    Toast.makeText(
+                        this@ObjectDetectionActivity,
+                        "Error processing object: ${throwable.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
+    }
+
+    private fun startConversationInBackground(imageFile: File, hintCategory: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            Log.d(TAG, "Starting background conversation for: $hintCategory")
+
+            try {
+                val result = conversationRepository.startConversationWithImage(imageFile, hintCategory)
+
+                result.fold(
+                    onSuccess = { conversationId ->
+                        Log.d(TAG, "Background conversation started successfully: $conversationId")
+                        // The ConversationActivity will handle receiving the conversation ID
+                        // through its broadcast receiver or polling mechanism
+                    },
+                    onFailure = { error ->
+                        Log.e(TAG, "Failed to start background conversation", error)
+                        // ConversationActivity will handle the error state
+                    }
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Exception in background conversation", e)
+            }
+        }
+    }
+
+    private suspend fun startConversationWithImage(imageFile: File, hintCategory: String) {
+        Toast.makeText(
+            this@ObjectDetectionActivity,
+            "Starting conversation about ${hintCategory}...",
+            Toast.LENGTH_SHORT
+        ).show()
+
+        val result = conversationRepository.startConversationWithImage(imageFile, hintCategory)
+
+        result.fold(
+            onSuccess = { conversationId ->
+                Log.d(TAG, "Conversation started successfully: $conversationId")
+
+                // Navigate to conversation activity
+                val intent = Intent(this@ObjectDetectionActivity, ConversationActivity::class.java).apply {
+                    putExtra("conversation_id", conversationId)
+                    putExtra("object_name", hintCategory)
+                }
+
+                Toast.makeText(
+                    this@ObjectDetectionActivity,
+                    "Conversation started! Opening chat...",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                startActivity(intent)
+            },
+            onFailure = { error ->
+                Log.e(TAG, "Failed to start conversation", error)
+                Toast.makeText(
+                    this@ObjectDetectionActivity,
+                    "Failed to start conversation: ${error.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        )
     }
     
     private suspend fun captureCurrentImage(detectedObject: DetectedObject): String? {

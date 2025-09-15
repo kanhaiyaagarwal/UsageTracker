@@ -11,7 +11,12 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import ai.kany.labs.usagetracker.network.VisionApiClient
+import android.util.Log
 import com.github.mikephil.charting.charts.BarChart
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.BarData
@@ -33,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var refreshButton: Button
     private lateinit var detectObjectButton: Button
     private lateinit var viewCollectionButton: Button
+    private lateinit var testConnectionButton: Button
     private lateinit var lastUpdatedText: TextView
     private lateinit var appsContainer: LinearLayout
     
@@ -80,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         refreshButton = findViewById(R.id.refresh_button)
         detectObjectButton = findViewById(R.id.detect_object_button)
         viewCollectionButton = findViewById(R.id.view_collection_button)
+        testConnectionButton = findViewById(R.id.test_connection_button)
         lastUpdatedText = findViewById(R.id.last_updated)
         appsContainer = findViewById(R.id.apps_container)
     }
@@ -101,6 +108,10 @@ class MainActivity : AppCompatActivity() {
         viewCollectionButton.setOnClickListener {
             val intent = Intent(this, CollectionActivity::class.java)
             startActivity(intent)
+        }
+
+        testConnectionButton.setOnClickListener {
+            testBackendConnection()
         }
     }
     
@@ -344,5 +355,63 @@ class MainActivity : AppCompatActivity() {
     private fun openUsageAccessSettings() {
         val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
         startActivity(intent)
+    }
+
+    private fun testBackendConnection() {
+        // Disable button during test
+        testConnectionButton.isEnabled = false
+        testConnectionButton.text = "🔗 Testing..."
+
+        lifecycleScope.launch {
+            try {
+                // Get the same fixed user ID that the app uses
+                val prefs = getSharedPreferences("app_user_prefs", MODE_PRIVATE)
+                var userId = prefs.getString("fixed_user_id", null)
+                if (userId == null) {
+                    // Generate a unique but fixed user ID for this installation
+                    userId = "user_${System.currentTimeMillis()}_${(Math.random() * 1000).toInt()}"
+                    prefs.edit().putString("fixed_user_id", userId).apply()
+                    Log.d("MainActivity", "Generated fixed user ID for this installation: $userId")
+                }
+
+                Log.d("MainActivity", "Testing backend connection with user ID: $userId")
+
+                // Create API client and test connection
+                val apiClient = VisionApiClient(this@MainActivity)
+                val result = apiClient.getActiveSessions(userId)
+
+                result.fold(
+                    onSuccess = { sessions ->
+                        Log.d("MainActivity", "Backend connection successful: ${sessions.size} active sessions")
+                        Toast.makeText(
+                            this@MainActivity,
+                            "✅ Backend connection successful!\n" +
+                            "User ID: $userId\n" +
+                            "Active sessions: ${sessions.size}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    },
+                    onFailure = { error ->
+                        Log.e("MainActivity", "Backend connection failed", error)
+                        Toast.makeText(
+                            this@MainActivity,
+                            "❌ Backend connection failed:\n${error.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Exception during connection test", e)
+                Toast.makeText(
+                    this@MainActivity,
+                    "❌ Connection test error: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                // Re-enable button
+                testConnectionButton.isEnabled = true
+                testConnectionButton.text = "🔗 Test Backend Connection"
+            }
+        }
     }
 }

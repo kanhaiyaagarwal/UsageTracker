@@ -8,13 +8,18 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [CollectedObject::class],
-    version = 2,
+    entities = [
+        CollectedObject::class,
+        ConversationEntity::class,
+        ConversationMessageEntity::class
+    ],
+    version = 4, // Increment version to force fresh database
     exportSchema = false
 )
 abstract class ObjectCollectionDatabase : RoomDatabase() {
-    
+
     abstract fun collectedObjectDao(): CollectedObjectDao
+    abstract fun conversationDao(): ConversationDao
     
     companion object {
         @Volatile
@@ -33,6 +38,44 @@ abstract class ObjectCollectionDatabase : RoomDatabase() {
                 database.execSQL("ALTER TABLE collected_objects ADD COLUMN isReminderActive INTEGER NOT NULL DEFAULT 0")
             }
         }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Create conversations table
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS conversations (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        objectName TEXT,
+                        status TEXT NOT NULL,
+                        dataCompleteness REAL NOT NULL DEFAULT 0.0,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        completedAt INTEGER
+                    )
+                """)
+
+                // Create conversation_messages table
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS conversation_messages (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        conversationId TEXT NOT NULL,
+                        content TEXT NOT NULL,
+                        sender TEXT NOT NULL,
+                        messageType TEXT NOT NULL DEFAULT 'TEXT',
+                        timestamp INTEGER NOT NULL,
+                        suggestedQuestionsJson TEXT,
+                        extractedContentJson TEXT,
+                        isDelivered INTEGER NOT NULL DEFAULT 1,
+                        isProcessing INTEGER NOT NULL DEFAULT 0,
+                        FOREIGN KEY(conversationId) REFERENCES conversations(id) ON DELETE CASCADE
+                    )
+                """)
+
+                // Create indices for performance
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_conversation_messages_conversationId ON conversation_messages(conversationId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_conversations_status ON conversations(status)")
+            }
+        }
         
         fun getDatabase(context: Context): ObjectCollectionDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -40,7 +83,9 @@ abstract class ObjectCollectionDatabase : RoomDatabase() {
                     context.applicationContext,
                     ObjectCollectionDatabase::class.java,
                     "object_collection_database"
-                ).addMigrations(MIGRATION_1_2).build()
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .fallbackToDestructiveMigration() // For development - allows clearing DB on schema conflicts
+                .build()
                 INSTANCE = instance
                 instance
             }
