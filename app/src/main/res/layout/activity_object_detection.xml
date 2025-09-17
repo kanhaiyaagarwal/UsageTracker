@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
+    android:background="@color/background_dark"
     tools:context=".ObjectDetectionActivity">
 
     <!-- Camera Preview -->
@@ -31,17 +31,17 @@
         android:orientation="horizontal"
         android:padding="16dp"
         android:layout_marginTop="48dp"
-        android:background="@drawable/refresh_button_background"
+        android:background="@drawable/gradient_background"
         app:layout_constraintTop_toTopOf="parent">
 
         <Button
             android:id="@+id/backButton"
+            style="@style/Button.Modern.Secondary"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="wrap_content"
             android:text="← Back"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:background="@drawable/refresh_button_background"
+            android:backgroundTint="@color/text_inverse"
+            android:textColor="@color/colorPrimary"
             android:minWidth="80dp" />
 
         <TextView
@@ -50,19 +50,19 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Initializing camera..."
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            style="@style/TextAppearance.App.Body1"
+            android:textColor="@color/text_inverse"
             android:gravity="center"
             android:layout_marginHorizontal="16dp" />
 
         <Button
             android:id="@+id/collectionButton"
+            style="@style/Button.Modern.Secondary"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="wrap_content"
             android:text="📁 Collection"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:background="@drawable/refresh_button_background"
+            android:backgroundTint="@color/text_inverse"
+            android:textColor="@color/colorPrimary"
             android:minWidth="100dp" />
 
     </LinearLayout>
@@ -74,7 +74,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="16dp"
-        android:background="@drawable/refresh_button_background"
+        android:background="@drawable/gradient_background"
         app:layout_constraintBottom_toBottomOf="parent">
 
         <!-- Detection Stats -->
@@ -83,8 +83,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="0 objects detected"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            style="@style/TextAppearance.App.Body1"
+            android:textColor="@color/text_inverse"
             android:gravity="center"
             android:layout_marginBottom="12dp" />
 
@@ -97,25 +97,23 @@
 
             <Button
                 android:id="@+id/startStopButton"
+                style="@style/Button.Modern.Primary"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="2"
                 android:text="Start Detection"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
                 android:textStyle="bold"
-                android:background="@drawable/refresh_button_background"
                 android:layout_marginEnd="8dp" />
 
             <Button
                 android:id="@+id/cameraToggleButton"
+                style="@style/Button.Modern.Secondary"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="📷 Flip"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                android:background="@drawable/refresh_button_background" />
+                android:backgroundTint="@color/text_inverse"
+                android:textColor="@color/colorPrimary" />
 
         </LinearLayout>
 
@@ -124,10 +122,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Tap detected objects to add them to your collection"
-            android:textColor="#CCCCCC"
-            android:textSize="12sp"
+            style="@style/TextAppearance.App.Caption"
+            android:textColor="@color/text_inverse"
             android:gravity="center"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="8dp"
+            android:alpha="0.9" />
 
     </LinearLayout>
 

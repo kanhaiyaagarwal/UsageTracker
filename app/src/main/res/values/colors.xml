@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Legacy Material Design colors -->
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>
     <color name="purple_700">#FF3700B3</color>
@@ -8,12 +9,41 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- App specific colors -->
-    <color name="colorPrimary">#FF2196F3</color>
-    <color name="colorPrimaryDark">#FF1976D2</color>
-    <color name="colorAccent">#FF4CAF50</color>
+    <!-- Modern App Brand Colors -->
+    <color name="colorPrimary">#FF667EEA</color>        <!-- Modern blue gradient start -->
+    <color name="colorPrimaryDark">#FF764BA2</color>     <!-- Modern purple gradient end -->
+    <color name="colorAccent">#FF10D876</color>          <!-- Modern green accent -->
 
-    <!-- Gray scale -->
+    <!-- Surface & Background Colors (Modern) -->
+    <color name="surface_light">#FFFFFFFF</color>
+    <color name="surface_dark">#FF1A1A1A</color>
+    <color name="background_light">#FFF8FAFC</color>     <!-- Light gray-blue background -->
+    <color name="background_dark">#FF0F172A</color>      <!-- Dark background -->
+
+    <!-- Text Colors (High Contrast) -->
+    <color name="text_primary">#FF1E293B</color>         <!-- Almost black for readability -->
+    <color name="text_secondary">#FF64748B</color>       <!-- Muted gray -->
+    <color name="text_tertiary">#FF94A3B8</color>        <!-- Light gray -->
+    <color name="text_inverse">#FFFFFFFF</color>         <!-- White text on dark -->
+
+    <!-- Status & Semantic Colors -->
+    <color name="success">#FF10B981</color>              <!-- Modern green -->
+    <color name="warning">#FFF59E0B</color>              <!-- Modern amber -->
+    <color name="error">#FFEF4444</color>                <!-- Modern red -->
+    <color name="info">#FF3B82F6</color>                 <!-- Modern blue -->
+
+    <!-- Card & Component Colors -->
+    <color name="card_background">#FFFFFFFF</color>
+    <color name="card_border">#FFE2E8F0</color>
+    <color name="input_background">#FFF1F5F9</color>
+    <color name="divider">#FFE2E8F0</color>
+
+    <!-- Modern Gradient Colors -->
+    <color name="gradient_start">#FF667EEA</color>       <!-- Blue -->
+    <color name="gradient_middle">#FF764BA2</color>      <!-- Purple -->
+    <color name="gradient_end">#FFF093FB</color>         <!-- Pink -->
+
+    <!-- Legacy Gray Scale (keep for compatibility) -->
     <color name="gray_very_light">#FFF5F5F5</color>
     <color name="gray_light">#FFE0E0E0</color>
     <color name="gray_medium">#FFBDBDBD</color>

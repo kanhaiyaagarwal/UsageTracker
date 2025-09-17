@@ -3,11 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111111"
+    android:background="@color/background_light"
     android:paddingLeft="16dp"
     android:paddingRight="16dp"
     android:paddingTop="32dp"
-    android:paddingBottom="16dp">
+    android:paddingBottom="16dp"
+    android:fitsSystemWindows="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,12 +25,11 @@
 
             <Button
                 android:id="@+id/backButton"
+                style="@style/Button.Modern.Secondary"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="wrap_content"
                 android:text="← Back"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                android:background="@drawable/refresh_button_background" />
+                android:textColor="@color/colorPrimary" />
 
             <View
                 android:layout_width="0dp"
@@ -38,12 +38,10 @@
 
             <Button
                 android:id="@+id/saveButton"
+                style="@style/Button.Modern.Primary"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:text="💾 Save"
-                android:textColor="#4CAF50"
-                android:textSize="12sp"
-                android:background="@drawable/refresh_button_background" />
+                android:layout_height="wrap_content"
+                android:text="💾 Save" />
 
         </LinearLayout>
 
@@ -52,9 +50,10 @@
             android:layout_width="match_parent"
             android:layout_height="200dp"
             android:layout_marginBottom="16dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="4dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="8dp">
 
             <FrameLayout
                 android:layout_width="match_parent"
@@ -65,7 +64,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="centerInside"
-                    android:background="#333333"
+                    android:background="@color/input_background"
                     android:padding="8dp"
                     android:visibility="gone"
                     android:clickable="true"
@@ -90,9 +89,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -104,8 +104,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Object Name"
-                    android:textColor="#AAAAAA"
-                    android:textSize="12sp"
+                    style="@style/TextAppearance.App.Caption"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginBottom="4dp" />
 
                 <EditText
@@ -113,11 +113,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Mobile Phone"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    style="@style/TextAppearance.App.Body1"
+                    android:textColor="@color/text_primary"
                     android:background="@null"
                     android:hint="Enter object name"
-                    android:textColorHint="#666666" />
+                    android:textColorHint="@color/text_tertiary" />
 
             </LinearLayout>
 
@@ -128,9 +128,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -142,19 +143,19 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Type/Category"
-                    android:textColor="#AAAAAA"
-                    android:textSize="12sp"
+                    style="@style/TextAppearance.App.Caption"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginBottom="4dp" />
 
                 <EditText
                     android:id="@+id/objectTypeEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    style="@style/TextAppearance.App.Body1"
+                    android:textColor="@color/text_primary"
                     android:background="@null"
                     android:hint="e.g., Smartphone, Tool, Furniture"
-                    android:textColorHint="#666666" />
+                    android:textColorHint="@color/text_tertiary" />
 
             </LinearLayout>
 
@@ -165,9 +166,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -179,19 +181,19 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Primary Use"
-                    android:textColor="#AAAAAA"
-                    android:textSize="12sp"
+                    style="@style/TextAppearance.App.Caption"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginBottom="4dp" />
 
                 <EditText
                     android:id="@+id/objectUseEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    style="@style/TextAppearance.App.Body1"
+                    android:textColor="@color/text_primary"
                     android:background="@null"
                     android:hint="What do you use this for?"
-                    android:textColorHint="#666666" />
+                    android:textColorHint="@color/text_tertiary" />
 
             </LinearLayout>
 
@@ -202,9 +204,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -216,19 +219,19 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Details/Notes"
-                    android:textColor="#AAAAAA"
-                    android:textSize="12sp"
+                    style="@style/TextAppearance.App.Caption"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginBottom="4dp" />
 
                 <EditText
                     android:id="@+id/detailsEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    style="@style/TextAppearance.App.Body1"
+                    android:textColor="@color/text_primary"
                     android:background="@null"
                     android:hint="Additional notes, model, brand, etc."
-                    android:textColorHint="#666666"
+                    android:textColorHint="@color/text_tertiary"
                     android:minLines="2"
                     android:gravity="top" />
 
@@ -241,9 +244,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -255,8 +259,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Purchase Date"
-                    android:textColor="#AAAAAA"
-                    android:textSize="12sp"
+                    style="@style/TextAppearance.App.Caption"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginBottom="4dp" />
 
                 <LinearLayout
@@ -276,12 +280,11 @@
 
                     <Button
                         android:id="@+id/purchaseDateButton"
+                        style="@style/Button.Modern.Secondary"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="wrap_content"
                         android:text="📅 Set Date"
-                        android:textColor="#2196F3"
-                        android:textSize="12sp"
-                        android:background="@drawable/refresh_button_background" />
+                        android:textColor="@color/info" />
 
                 </LinearLayout>
 
@@ -294,9 +297,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -308,8 +312,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Warranty Expires"
-                    android:textColor="#AAAAAA"
-                    android:textSize="12sp"
+                    style="@style/TextAppearance.App.Caption"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginBottom="4dp" />
 
                 <LinearLayout
@@ -329,12 +333,11 @@
 
                     <Button
                         android:id="@+id/warrantyDateButton"
+                        style="@style/Button.Modern.Secondary"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="wrap_content"
                         android:text="📅 Set Date"
-                        android:textColor="#2196F3"
-                        android:textSize="12sp"
-                        android:background="@drawable/refresh_button_background" />
+                        android:textColor="@color/info" />
 
                 </LinearLayout>
 
@@ -347,9 +350,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -383,11 +387,11 @@
                     android:id="@+id/reminderTextEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    style="@style/TextAppearance.App.Body1"
+                    android:textColor="@color/text_primary"
                     android:background="@null"
                     android:hint="Reminder text..."
-                    android:textColorHint="#666666"
+                    android:textColorHint="@color/text_tertiary"
                     android:layout_marginBottom="8dp" />
 
                 <LinearLayout
@@ -407,12 +411,11 @@
 
                     <Button
                         android:id="@+id/reminderDateButton"
+                        style="@style/Button.Modern.Secondary"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="wrap_content"
                         android:text="⏰ Set Time"
-                        android:textColor="#FF9800"
-                        android:textSize="12sp"
-                        android:background="@drawable/refresh_button_background" />
+                        android:textColor="@color/warning" />
 
                 </LinearLayout>
 
@@ -425,9 +428,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            app:cardBackgroundColor="#222222"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
+            style="@style/Card.Modern"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -439,8 +443,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Detection Info"
-                    android:textColor="#AAAAAA"
-                    android:textSize="12sp"
+                    style="@style/TextAppearance.App.Caption"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginBottom="8dp" />
 
                 <LinearLayout
@@ -453,16 +457,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Confidence: "
-                        android:textColor="#CCCCCC"
-                        android:textSize="14sp" />
+                        style="@style/TextAppearance.App.Body2"
+                        android:textColor="@color/text_secondary" />
 
                     <TextView
                         android:id="@+id/confidenceText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="85%"
-                        android:textColor="#4CAF50"
-                        android:textSize="14sp" />
+                        android:textColor="@color/success"
+                        style="@style/TextAppearance.App.Body2" />
 
                 </LinearLayout>
 
@@ -476,16 +480,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Category: "
-                        android:textColor="#CCCCCC"
-                        android:textSize="14sp" />
+                        style="@style/TextAppearance.App.Body2"
+                        android:textColor="@color/text_secondary" />
 
                     <TextView
                         android:id="@+id/categoryText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Electronics"
-                        android:textColor="#CCCCCC"
-                        android:textSize="14sp" />
+                        style="@style/TextAppearance.App.Body2"
+                        android:textColor="@color/text_secondary" />
 
                 </LinearLayout>
 
@@ -498,16 +502,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Detected: "
-                        android:textColor="#CCCCCC"
-                        android:textSize="14sp" />
+                        style="@style/TextAppearance.App.Body2"
+                        android:textColor="@color/text_secondary" />
 
                     <TextView
                         android:id="@+id/timestampText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Aug 29, 2025 13:45"
-                        android:textColor="#CCCCCC"
-                        android:textSize="14sp" />
+                        style="@style/TextAppearance.App.Body2"
+                        android:textColor="@color/text_secondary" />
 
                 </LinearLayout>
 
@@ -518,23 +522,20 @@
         <!-- Start Conversation Button -->
         <Button
             android:id="@+id/startConversationButton"
+            style="@style/Button.Modern.Primary"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            android:text="💬 Start Conversation"
-            android:textColor="#4CAF50"
-            android:textSize="14sp"
-            android:background="@drawable/refresh_button_background" />
+            android:text="💬 Start Conversation" />
 
         <!-- Delete Button -->
         <Button
             android:id="@+id/deleteButton"
+            style="@style/Button.Modern.Secondary"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
             android:text="🗑️ Delete Object"
-            android:textColor="#F44336"
-            android:textSize="14sp"
-            android:background="@drawable/refresh_button_background" />
+            android:textColor="@color/error" />
 
     </LinearLayout>
 

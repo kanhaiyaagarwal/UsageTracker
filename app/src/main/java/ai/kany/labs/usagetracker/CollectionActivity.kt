@@ -27,7 +27,7 @@ class CollectionActivity : AppCompatActivity() {
     private lateinit var categoryFiltersLayout: LinearLayout
     private lateinit var allCategoriesButton: Button
     private lateinit var objectsRecyclerView: RecyclerView
-    private lateinit var emptyStateLayout: LinearLayout
+    private lateinit var emptyStateLayout: androidx.cardview.widget.CardView
     
     private lateinit var collectionRepository: ObjectCollectionRepository
     private lateinit var adapter: CollectedObjectsAdapter

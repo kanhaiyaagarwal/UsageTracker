@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : AppCompatActivity() {
     
     // Permission views
-    private lateinit var permissionLayout: LinearLayout
+    private lateinit var permissionLayout: androidx.cardview.widget.CardView
     private lateinit var statusText: TextView
     private lateinit var permissionButton: Button
     

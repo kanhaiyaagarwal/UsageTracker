@@ -3,10 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="4dp"
-    app:cardBackgroundColor="#222222"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="4dp">
+    android:layout_margin="6dp"
+    style="@style/Card.Modern"
+    app:cardBackgroundColor="@color/card_background"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="6dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -36,7 +37,7 @@
                 android:text="📱"
                 android:textSize="32sp"
                 android:gravity="center"
-                android:background="@drawable/refresh_button_background" />
+                android:background="@drawable/input_modern" />
                 
         </FrameLayout>
 
@@ -46,8 +47,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Mobile Phone"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            style="@style/TextAppearance.App.Body1"
+            android:textColor="@color/text_primary"
             android:textStyle="bold"
             android:gravity="center"
             android:maxLines="1"
@@ -60,8 +61,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="85%"
-            android:textColor="#4CAF50"
-            android:textSize="12sp"
+            android:textColor="@color/success"
+            style="@style/TextAppearance.App.Body2"
             android:gravity="center"
             android:layout_marginBottom="4dp" />
 
@@ -71,8 +72,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Electronics"
-            android:textColor="#CCCCCC"
-            android:textSize="10sp"
+            android:textColor="@color/text_secondary"
+            style="@style/TextAppearance.App.Body2"
             android:gravity="center"
             android:layout_marginBottom="4dp" />
 
@@ -82,19 +83,19 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Aug 29, 2025 13:45"
-            android:textColor="#999999"
-            android:textSize="10sp"
+            android:textColor="@color/text_tertiary"
+            style="@style/TextAppearance.App.Caption"
             android:gravity="center" />
 
         <!-- Delete Button -->
         <Button
             android:id="@+id/deleteButton"
+            style="@style/Button.Modern.Secondary"
             android:layout_width="match_parent"
             android:layout_height="32dp"
             android:text="🗑️ Remove"
-            android:textColor="#FF5722"
+            android:textColor="@color/error"
             android:textSize="10sp"
-            android:background="@drawable/refresh_button_background"
             android:layout_marginTop="8dp" />
 
     </LinearLayout>
