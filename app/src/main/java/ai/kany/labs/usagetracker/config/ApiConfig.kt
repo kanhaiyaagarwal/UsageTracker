@@ -2,7 +2,7 @@ package ai.kany.labs.usagetracker.config
 
 object ApiConfig {
     // Using network IP address to connect from mobile device
-    const val BASE_URL = "http://192.168.18.62:8000/"
+    const val BASE_URL = "http://192.168.0.116:8000/"
 
     // API endpoints as defined in the integration guide
     const val ANALYZE_IMAGE_UPLOAD = "ai/v1/vision/analyze-image-upload"

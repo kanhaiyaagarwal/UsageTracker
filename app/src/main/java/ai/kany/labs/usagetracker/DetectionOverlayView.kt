@@ -15,8 +15,8 @@ class DetectionOverlayView @JvmOverloads constructor(
 
     private val paint = Paint().apply {
         style = Paint.Style.STROKE
-        strokeWidth = 8f
-        textSize = 48f
+        strokeWidth = 6f
+        textSize = 32f
         typeface = Typeface.DEFAULT_BOLD
         isAntiAlias = true
     }
@@ -52,7 +52,9 @@ class DetectionOverlayView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        
+
+        val usedLabelPositions = mutableListOf<RectF>()
+
         detections.forEachIndexed { index, detection ->
             val colorIndex = index % colors.size
             val color = Color.parseColor(colors[colorIndex])
@@ -67,28 +69,77 @@ class DetectionOverlayView @JvmOverloads constructor(
             )
             canvas.drawRect(rect, paint)
             
-            // Draw label background
+            // Draw label background with bounds checking
             val label = "${detection.name} (${(detection.confidence * 100).toInt()}%)"
             val textBounds = Rect()
             paint.getTextBounds(label, 0, label.length, textBounds)
-            
-            val labelBackground = RectF(
-                detection.boundingBox.left,
-                detection.boundingBox.top - textBounds.height() - 16f,
-                detection.boundingBox.left + textBounds.width() + 24f,
-                detection.boundingBox.top
-            )
-            
+
+            val padding = 12f
+            val labelHeight = textBounds.height() + padding * 2
+            val labelWidth = textBounds.width() + padding * 2
+
+            // Position label above box, but keep within screen bounds
+            var labelLeft = detection.boundingBox.left
+            var labelTop = detection.boundingBox.top - labelHeight
+
+            // Ensure label doesn't go off screen horizontally
+            if (labelLeft + labelWidth > width) {
+                labelLeft = width - labelWidth
+            }
+            if (labelLeft < 0) {
+                labelLeft = 0f
+            }
+
+            // Ensure label doesn't go off screen vertically
+            // Keep minimum distance from top and bottom edges accounting for UI controls
+            val topControlsHeight = 120f // Approximate height of top controls with padding
+            val bottomControlsHeight = 180f // Approximate height of bottom controls
+            val minTopMargin = topControlsHeight + 16f
+            val minBottomMargin = bottomControlsHeight + 16f
+
+            if (labelTop < minTopMargin) {
+                // Not enough space above, try below the box
+                val belowPosition = detection.boundingBox.bottom + 8f
+                if (belowPosition + labelHeight + minBottomMargin <= height) {
+                    labelTop = belowPosition
+                } else {
+                    // Neither above nor below fits, position at minimum margin from top
+                    labelTop = minTopMargin
+                }
+            }
+
+            // Ensure label doesn't go below the bottom controls area
+            if (labelTop + labelHeight > height - minBottomMargin) {
+                labelTop = height - minBottomMargin - labelHeight
+            }
+
+            // Check for collision with existing labels and adjust position
+            var finalLabelRect = RectF(labelLeft, labelTop, labelLeft + labelWidth, labelTop + labelHeight)
+
+            for (existingRect in usedLabelPositions) {
+                if (RectF.intersects(finalLabelRect, existingRect)) {
+                    // Move label to avoid collision
+                    labelTop += labelHeight + 8f // Add some spacing
+                    finalLabelRect = RectF(labelLeft, labelTop, labelLeft + labelWidth, labelTop + labelHeight)
+                }
+            }
+
+            // Keep track of this label position
+            usedLabelPositions.add(finalLabelRect)
+
+            val labelBackground = finalLabelRect
+
             backgroundPaint.color = color
-            canvas.drawRect(labelBackground, backgroundPaint)
-            
+            backgroundPaint.alpha = 200 // Slight transparency
+            canvas.drawRoundRect(labelBackground, 8f, 8f, backgroundPaint)
+
             // Draw label text
             paint.style = Paint.Style.FILL
             paint.color = Color.WHITE
             canvas.drawText(
                 label,
-                detection.boundingBox.left + 12f,
-                detection.boundingBox.top - 8f,
+                finalLabelRect.left + padding,
+                finalLabelRect.top + padding + textBounds.height(),
                 paint
             )
             

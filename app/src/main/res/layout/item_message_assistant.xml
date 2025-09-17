@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
@@ -22,6 +23,25 @@
             android:textSize="12sp"
             android:textColor="@color/colorAccent"
             android:visibility="gone" />
+
+        <!-- Image Thumbnail Container -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/imageThumbnailContainer"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="4dp">
+
+            <ImageView
+                android:id="@+id/imageThumbnail"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:background="@color/input_background" />
+
+        </androidx.cardview.widget.CardView>
 
         <TextView
             android:id="@+id/messageText"

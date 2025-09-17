@@ -152,7 +152,9 @@ data class ConversationMessage(
     val suggestedQuestions: List<SuggestedQuestion>? = null,
     val extractedContent: ExtractedContent? = null,
     val isDelivered: Boolean = true,
-    val isProcessing: Boolean = false
+    val isProcessing: Boolean = false,
+    val imagePath: String? = null,
+    val imageUri: String? = null
 )
 
 enum class MessageSender {

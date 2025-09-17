@@ -75,6 +75,21 @@ class ConversationRepository(context: Context) {
                         // Save conversation to database
                         saveConversationToDatabase(response.conversationId, hintCategory)
 
+                        // Add initial user image message and AI response
+                        val messages = mutableListOf<ConversationMessage>()
+
+                        // Add the user's initial image
+                        val userMessage = ConversationMessage(
+                            conversationId = response.conversationId,
+                            content = "📸 Object detected",
+                            sender = MessageSender.USER,
+                            messageType = MessageType.IMAGE,
+                            imagePath = imageFile.absolutePath,
+                            imageUri = "file://${imageFile.absolutePath}"
+                        )
+                        messages.add(userMessage)
+                        saveMessageToDatabase(userMessage)
+
                         // Add initial AI message if present
                         response.conversationStarter?.let { starter ->
                             val aiMessage = ConversationMessage(
@@ -83,11 +98,11 @@ class ConversationRepository(context: Context) {
                                 sender = MessageSender.ASSISTANT,
                                 suggestedQuestions = response.suggestedQuestions
                             )
-                            _messages.value = listOf(aiMessage)
-
-                            // Save message to database
+                            messages.add(aiMessage)
                             saveMessageToDatabase(aiMessage)
                         }
+
+                        _messages.value = messages
 
                         _suggestedQuestions.value = response.suggestedQuestions ?: emptyList()
                         _dataCompleteness.value = response.dataCompleteness
@@ -214,17 +229,34 @@ class ConversationRepository(context: Context) {
             result.fold(
                 onSuccess = { response ->
                     if (response.success) {
+                        // First add the user's image message
+                        val userMessage = ConversationMessage(
+                            conversationId = conversationId,
+                            content = "📸 Image added",
+                            sender = MessageSender.USER,
+                            messageType = MessageType.IMAGE,
+                            imagePath = processedImageFile.absolutePath,
+                            imageUri = "file://${processedImageFile.absolutePath}"
+                        )
+
                         val aiMessage = ConversationMessage(
                             conversationId = conversationId,
                             content = response.message,
                             sender = MessageSender.ASSISTANT,
-                            messageType = MessageType.IMAGE,
+                            messageType = MessageType.TEXT,
                             suggestedQuestions = response.suggestedQuestions
                         )
 
-                        _messages.value = _messages.value + aiMessage
+                        _messages.value = _messages.value + userMessage + aiMessage
                         _suggestedQuestions.value = response.suggestedQuestions ?: emptyList()
                         _dataCompleteness.value = response.dataCompleteness
+
+                        // Save messages to database
+                        saveMessageToDatabase(userMessage)
+                        saveMessageToDatabase(aiMessage)
+
+                        // Update conversation completeness
+                        updateConversationCompleteness(conversationId, response.dataCompleteness)
 
                         Result.success(aiMessage)
                     } else {
@@ -267,6 +299,12 @@ class ConversationRepository(context: Context) {
                         _messages.value = _messages.value + aiMessage
                         _suggestedQuestions.value = response.suggestedQuestions ?: emptyList()
                         _dataCompleteness.value = response.dataCompleteness
+
+                        // Save message to database
+                        saveMessageToDatabase(aiMessage)
+
+                        // Update conversation completeness
+                        updateConversationCompleteness(conversationId, response.dataCompleteness)
 
                         Result.success(aiMessage)
                     } else {
@@ -394,7 +432,9 @@ class ConversationRepository(context: Context) {
             suggestedQuestionsJson = message.suggestedQuestions?.let { gson.toJson(it) },
             extractedContentJson = message.extractedContent?.let { gson.toJson(it) },
             isDelivered = message.isDelivered,
-            isProcessing = message.isProcessing
+            isProcessing = message.isProcessing,
+            imagePath = message.imagePath,
+            imageUri = message.imageUri
         )
     }
 
@@ -425,7 +465,9 @@ class ConversationRepository(context: Context) {
             suggestedQuestions = suggestedQuestions,
             extractedContent = extractedContent,
             isDelivered = entity.isDelivered,
-            isProcessing = entity.isProcessing
+            isProcessing = entity.isProcessing,
+            imagePath = entity.imagePath,
+            imageUri = entity.imageUri
         )
     }
 }

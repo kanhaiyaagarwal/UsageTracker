@@ -5,6 +5,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ImageView
+import androidx.cardview.widget.CardView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import com.bumptech.glide.request.RequestOptions
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import ai.kany.labs.usagetracker.network.models.ConversationMessage
@@ -62,6 +67,8 @@ class ConversationMessagesAdapter : RecyclerView.Adapter<ConversationMessagesAda
         private val messageInfo: TextView? = itemView.findViewById(R.id.messageInfo)
         private val extractedContentContainer: LinearLayout? = itemView.findViewById(R.id.extractedContentContainer)
         private val extractedContentText: TextView? = itemView.findViewById(R.id.extractedContentText)
+        private val imageThumbnailContainer: CardView? = itemView.findViewById(R.id.imageThumbnailContainer)
+        private val imageThumbnail: ImageView? = itemView.findViewById(R.id.imageThumbnail)
 
         fun bind(message: ConversationMessage) {
             messageText.text = message.content
@@ -69,6 +76,24 @@ class ConversationMessagesAdapter : RecyclerView.Adapter<ConversationMessagesAda
             // Format timestamp
             val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
             messageTime.text = timeFormat.format(Date(message.timestamp))
+
+            // Handle image thumbnails
+            if (message.messageType == MessageType.IMAGE && (message.imagePath != null || message.imageUri != null)) {
+                imageThumbnailContainer?.visibility = View.VISIBLE
+                imageThumbnail?.let { imageView ->
+                    val imageSource = message.imageUri ?: message.imagePath
+                    if (!imageSource.isNullOrEmpty()) {
+                        Glide.with(itemView.context)
+                            .load(imageSource)
+                            .apply(RequestOptions()
+                                .transform(RoundedCorners(24))
+                                .centerCrop())
+                            .into(imageView)
+                    }
+                }
+            } else {
+                imageThumbnailContainer?.visibility = View.GONE
+            }
 
             // Show message type info for special messages
             when (message.messageType) {

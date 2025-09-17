@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ConversationEntity::class,
         ConversationMessageEntity::class
     ],
-    version = 5, // Added conversationId field to CollectedObject
+    version = 7, // Fixed migration for imagePath and imageUri fields
     exportSchema = false
 )
 abstract class ObjectCollectionDatabase : RoomDatabase() {
@@ -76,11 +76,42 @@ abstract class ObjectCollectionDatabase : RoomDatabase() {
                 database.execSQL("CREATE INDEX IF NOT EXISTS index_conversations_status ON conversations(status)")
             }
         }
-        
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // This migration may have been for internal changes or minor schema updates
+                // If no schema changes were made, this is a no-op migration
+            }
+        }
+
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 // Add conversationId column to collected_objects table
                 database.execSQL("ALTER TABLE collected_objects ADD COLUMN conversationId TEXT")
+            }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add image fields to conversation_messages table if they don't exist
+                try {
+                    database.execSQL("ALTER TABLE conversation_messages ADD COLUMN imagePath TEXT")
+                } catch (e: Exception) {
+                    // Column already exists, ignore
+                }
+
+                try {
+                    database.execSQL("ALTER TABLE conversation_messages ADD COLUMN imageUri TEXT")
+                } catch (e: Exception) {
+                    // Column already exists, ignore
+                }
+            }
+        }
+
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // This is a no-op migration to handle the version bump
+                // The imagePath and imageUri columns should already exist
             }
         }
 
@@ -90,8 +121,9 @@ abstract class ObjectCollectionDatabase : RoomDatabase() {
                     context.applicationContext,
                     ObjectCollectionDatabase::class.java,
                     "object_collection_database"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_4_5)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .fallbackToDestructiveMigration() // For development - allows clearing DB on schema conflicts
+                .fallbackToDestructiveMigrationOnDowngrade() // Handle version downgrades
                 .build()
                 INSTANCE = instance
                 instance

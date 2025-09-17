@@ -338,10 +338,10 @@ class ObjectDetectionActivity : AppCompatActivity() {
         boundingBox: android.graphics.Rect,
         imageProxy: ImageProxy
     ): BoundingBox {
-        // Scale bounding box coordinates to preview view dimensions
-        val scaleX = previewView.width.toFloat() / imageProxy.height.toFloat()
-        val scaleY = previewView.height.toFloat() / imageProxy.width.toFloat()
-        
+        // Scale coordinates to match the camera preview dimensions
+        val scaleX = previewView.width.toFloat() / imageProxy.width.toFloat()
+        val scaleY = previewView.height.toFloat() / imageProxy.height.toFloat()
+
         return BoundingBox(
             left = boundingBox.left * scaleX,
             top = boundingBox.top * scaleY,

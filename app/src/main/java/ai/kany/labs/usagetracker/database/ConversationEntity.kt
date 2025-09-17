@@ -48,7 +48,9 @@ data class ConversationMessageEntity(
     val suggestedQuestionsJson: String? = null, // JSON serialized
     val extractedContentJson: String? = null, // JSON serialized
     val isDelivered: Boolean = true,
-    val isProcessing: Boolean = false
+    val isProcessing: Boolean = false,
+    val imagePath: String? = null,
+    val imageUri: String? = null
 )
 
 data class ConversationWithMessages(
