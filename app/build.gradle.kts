@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -16,6 +18,20 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Load environment variables from local.properties or system environment
+        val properties = Properties()
+        val localPropertiesFile = rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            properties.load(localPropertiesFile.inputStream())
+        }
+
+        // Environment variable for conversation trigger (default true)
+        val enableConversationOnTap = properties.getProperty("ENABLE_CONVERSATION_ON_TAP")
+            ?: System.getenv("ENABLE_CONVERSATION_ON_TAP")
+            ?: "true"
+
+        buildConfigField("boolean", "ENABLE_CONVERSATION_ON_TAP", enableConversationOnTap)
     }
 
     buildTypes {
@@ -26,6 +42,10 @@ android {
                 "proguard-rules.pro"
             )
         }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

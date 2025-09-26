@@ -1,5 +1,7 @@
 package ai.kany.labs.usagetracker.config
 
+import ai.kany.labs.usagetracker.BuildConfig
+
 object ApiConfig {
     // Using network IP address to connect from mobile device
     const val BASE_URL = "http://192.168.0.116:8000/"
@@ -24,11 +26,18 @@ object ApiConfig {
     // Authentication (implement as needed)
     var authToken: String? = null
 
+    // Conversation trigger configuration - loaded from environment variable
+    var enableConversationOnTap: Boolean = BuildConfig.ENABLE_CONVERSATION_ON_TAP
+
     fun isConfigured(): Boolean {
         return BASE_URL != "https://your-vision-api-endpoint.com/"
     }
 
     fun setApiKey(apiKey: String) {
         authToken = "Bearer $apiKey"
+    }
+
+    fun setConversationTrigger(enabled: Boolean) {
+        enableConversationOnTap = enabled
     }
 }

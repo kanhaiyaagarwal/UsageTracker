@@ -23,6 +23,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import ai.kany.labs.usagetracker.repository.ObjectCollectionRepository
 import ai.kany.labs.usagetracker.repository.ConversationRepository
+import ai.kany.labs.usagetracker.config.ApiConfig
 import java.io.File
 import java.io.FileOutputStream
 import android.graphics.Bitmap
@@ -433,7 +434,7 @@ class ObjectDetectionActivity : AppCompatActivity() {
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
-                    } else {
+                    } else if (ApiConfig.enableConversationOnTap) {
                         // Start new conversation (original behavior)
                         val intent = Intent(this@ObjectDetectionActivity, ConversationActivity::class.java).apply {
                             putExtra("object_name", detectedObject.name)
@@ -448,6 +449,13 @@ class ObjectDetectionActivity : AppCompatActivity() {
                         ).show()
 
                         startActivity(intent)
+                    } else {
+                        // Just save to collection without starting conversation
+                        Toast.makeText(
+                            this@ObjectDetectionActivity,
+                            "Object saved to collection",
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
 
                     // Reset processing flag after successful navigation
